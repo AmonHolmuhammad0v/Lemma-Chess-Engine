@@ -3,4 +3,4 @@ run_tests
 __pycache__/
 engine_*
 selfplay
-data/
+.math.tmp.html

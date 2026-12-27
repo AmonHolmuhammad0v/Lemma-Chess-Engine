@@ -37,6 +37,7 @@ bool insufficientMaterial(const Position& p) {
 int nullReduction(int depth) { return 2 + depth / 4; }
 
 // LMR: R = 0.75 + ln(depth) * ln(номер хода) / 2.25, округление вниз.
+// Формула вместе с числами совпадает с движком Ethereal 12.75 (src/search.c, GPL-3.0). См. THIRD_PARTY.md.
 struct LmrTable {
     int r[64][64] = {};
     LmrTable() {

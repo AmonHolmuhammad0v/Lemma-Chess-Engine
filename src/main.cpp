@@ -26,6 +26,7 @@ void stopSearch() {
     if (worker.joinable()) worker.join();
 }
 
+// Разбор команды position построен так же, как в uci.cpp Stockfish (GPL-3.0). См. THIRD_PARTY.md.
 void setPosition(std::istringstream& in) {
     std::string tok, fen;
     in >> tok;

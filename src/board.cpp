@@ -18,7 +18,9 @@ Bitboard knightAtt[64], kingAtt[64], pawnAtt[2][64];
 uint64_t zPiece[12][64], zCastle[16], zEp[8], zSide;
 int castleMask[64];
 
-uint64_t rng() {  // xorshift с фиксированным зерном: запуски воспроизводимы
+// xorshift64* (С. Винья) с фиксированным зерном: запуски воспроизводимы.
+// Начальное число похоже на 1070372 из Stockfish и Ethereal. См. THIRD_PARTY.md.
+uint64_t rng() {
     static uint64_t s = 1070372631ULL;
     s ^= s >> 12; s ^= s << 25; s ^= s >> 27;
     return s * 2685821657736338717ULL;
@@ -46,6 +48,8 @@ Bitboard slide(int sq, Bitboard occ, bool rook) {
     return a;
 }
 
+// Поиск магических чисел следует той же схеме, что bitboard.cpp в Stockfish (GPL-3.0):
+// формула краёв, перебор подмножеств (Carry-Rippler), отсев по старшим битам. См. THIRD_PARTY.md.
 void findMagic(Magic& m, int sq, bool rook) {
     Bitboard rank = RANK_1 << (sq & 56), file = FILE_A << (sq & 7);
     Bitboard edges = ((RANK_1 | RANK_8) & ~rank) | ((FILE_A | FILE_H) & ~file);

@@ -336,6 +336,66 @@ for _ in range(4000):
     hit += abs(D - c4 * (math.log(.6 / .4) - math.log(.45 / .55))) < 1.96 * math.sqrt((z ** 2).sum() / 40 / 39)
 check("парный прирост: накрытие около 95%", .925 < hit / 4000 < .97)
 
+# Утверждение 6: края и общий вес; теорема 40: PVS; утверждения 41-43
+fq = lambda p, q: -(q * np.log(p) + (1 - q) * np.log(1 - p))
+grid = np.linspace(.001, .999, 999)
+check("утверждение 6: минимум при p = q внутри, на краях убывает до границы",
+      all(abs(grid[fq(grid, q).argmin()] - q) < 1e-9 for q in (.1, .5, .9)) and (np.diff(fq(grid, 1)) < 0).all() and (np.diff(fq(grid, 0)) > 0).all())
+xs, qs, w1 = np.array([1., 2.]), np.array([.9, .6]), 0.
+for _ in range(50):
+    pp = sig(w1 * xs)
+    w1 -= (pp - qs) @ xs / ((pp * (1 - pp)) @ xs ** 2)
+check("утверждение 6: общий вес даёт 0.626 и 0.737", sig(w1 * xs).round(3).tolist() == [.626, .737])
+
+
+def pvs(t, a, b):
+    if not isinstance(t, list):
+        return t
+    best = -10 ** 9
+    for i, c in enumerate(t):
+        if i == 0:
+            y = -pvs(c, -b, -a)
+        else:
+            y = -pvs(c, -a - 1, -a)
+            if a < y < b:
+                y = -pvs(c, -b, -a)
+        best, a = max(best, y), max(a, y)
+        if a >= b:
+            break
+    return best
+
+
+def small(d):
+    return random.randint(-6, 6) if d == 0 or random.random() < .1 else [small(d - 1) for _ in range(random.randint(1, 4))]
+
+
+good = True
+for _ in range(2000):
+    t = small(5)
+    v = minimax(t)
+    for a in range(-8, 8, 2):
+        for b in (a + 1, a + 3, a + 6):
+            u = pvs(t, a, b)
+            good &= v <= u if u <= a else v == u if u < b else v >= u
+check("PVS: три случая теоремы 40 на 2000 деревьях", good)
+XX = rng.normal(0, 2, (300, 4)); rr = rng.integers(0, 3, 300) / 2; DD = np.full(4, .01); ws = np.zeros(4); kk1 = .05
+JJ = lambda w: (np.logaddexp(0, kk1 * XX @ w) - rr * kk1 * (XX @ w)).sum() + .5 * (DD * w * w).sum()
+for _ in range(50):
+    pp = sig(kk1 * XX @ ws)
+    ws -= np.linalg.solve(kk1 ** 2 * XX.T @ (XX * (pp * (1 - pp))[:, None]) + np.diag(DD), kk1 * XX.T @ (pp - rr) + DD * ws)
+dl = np.round(ws) - ws
+check("округление: граница (49)", 0 <= JJ(np.round(ws)) - JJ(ws) <= .5 * dl @ (kk1 ** 2 / 4 * XX.T @ XX + np.diag(DD)) @ dl + 1e-9)
+qf = lambda x, y: (x - .4) ** 2 + (y - .4) ** 2 + 1.8 * (x - .4) * (y - .4)
+check("округление: 0.608 и 0.088", round(qf(0, 0), 3) == .608 and round(qf(1, 0), 3) == .088)
+Zs = rng.normal(0, 1, (40000, 8)) * .6 + rng.normal(0, 1, (40000, 1)) * .8  # зависимые проверки
+Zs[:, 5:] += 3  # три гипотезы неверны, пять верны
+pv = np.array([math.erfc(abs(z) / 2 ** .5) for z in Zs.ravel()]).reshape(Zs.shape)
+od = pv.argsort(1)
+stop = (np.take_along_axis(pv, od, 1) <= .05 / np.arange(8, 0, -1)).cumprod(1).astype(bool)
+check("метод Холма: ошибка не больше 5%", ((od < 5) & stop).any(1).mean() <= .053)
+dd1 = rng.normal(10, 10, 2000000)
+check("завышение отбором (50): 16.9% и 24.9", abs((dd1 > 19.6).mean() - .169) < .002 and abs(dd1[dd1 > 19.6].mean() - 24.9) < .1)
+
 # Числовые примеры из документа
 elo = lambda x: 400 * math.log10(x / (1 - x))
 check("матч +176 =111 -113: 55 Эло", round(elo((176 + 111 / 2) / 400)) == 55)

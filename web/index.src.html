@@ -133,7 +133,7 @@ main{--a:14px;--m:62px;--p:280px;--g:14px}#games{flex:1 1 0;min-height:260px}#gl
 <h2>Часы</h2><p>Первый ход каждой стороны не тратит время. Часы стоят в разборе, в настройках, в справке и когда приложение свёрнуто. Отмена хода возвращает время.</p>
 <h2>Партии</h2><p>Каждая партия сохраняется сама, последние 500. Они хранятся только на этом устройстве: если удалить приложение или данные браузера, они пропадут. Поэтому иногда копируйте их в заметки. Вставленные чужие партии в список не попадают.</p>
 <h2>Разбор</h2><p>Каждый ход получает отметку от бриллиантового до зевка. Оценивает сама Lemma, поэтому она может ошибаться.</p>
-<footer><span id="ver">Lemma 1.4. </span>Фигуры: Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</footer>
+<footer><span id="ver">Lemma 1.4. </span>Фигуры: Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Шрифты: Alegreya, Alegreya Sans, <a href="https://openfontlicense.org">SIL OFL 1.1</a>.</footer>
 </div>
 <div id="rev" hidden>
 <p id="prog" role="status"></p>
@@ -168,7 +168,7 @@ postMessage({id:q.id,state:s,move:r,x})}
 <script>{
 const $=id=>document.getElementById(id),board=$('board'),KEY='mathchess-1'
 const LEVELS=[{d:2,t:120},{d:2,t:50},{d:3,t:20},{ms:300,solo:1},{ms:3000}] // solo - одним потоком
-const K=0.006281 // из подбора весов: вероятность = 1/(1+exp(-K·оценка))
+const K=0.006281 // из подбора весов: ожидаемый результат = 1/(1+exp(-K·оценка))
 let g={moves:[],side:'w',level:1,flip:false,show:false,book:0,review:false,tc:'',clk:null,flag:'',quit:''} // flag - у кого упал флаг, quit - кто сдался
 let st=null,sel='',tip='',busy=false,ready=false,job=0,slide=false,drag=null,moved=false
 
