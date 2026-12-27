@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Lemma</title>
+<meta name="claude:search" content="Шахматы против движка Lemma прямо в браузере. Можно выбрать цвет и один из пяти уровней, брать ходы назад, листать партию стрелками, разбирать партию с отметками каждого хода от бриллиантового до зевка, вставлять чужие партии в PGN, просить подсказку, выбирать дебюты и гамбиты движка и смотреть оценку позиции. Большая доска на винном фоне, chess board game, play against computer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#3d1022;--panel:#53192f;--line:#7a3148;--ink:#fdeee1;--soft:#e3bfb4;--light:#f4dfc0;--dark:#b85c43;--mark:#f2c14e}
+*{box-sizing:border-box;min-width:0;touch-action:pan-x pan-y}#board,#board *{touch-action:none}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{--b:min(calc(100vw - 32px),calc(100dvh - 210px),900px);display:grid;grid-template-columns:var(--b);justify-content:center;gap:14px;padding:16px 16px 84px;margin:auto}
+h1{font:700 32px/1.05 Alegreya,Georgia,serif;margin:0}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+#status{margin:0;font-weight:500}
+.play{position:relative}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:var(--b);height:var(--b);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 6px #260814,0 18px 40px #0006}
+#board button{position:relative;border:0;border-radius:0;padding:0;margin:0;min-height:0;background:var(--light);color:var(--dark);font:500 13px/1 "Alegreya Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+#board .d{background:var(--dark);color:var(--light)}
+#board .last{background-image:linear-gradient(#f2c14e99,#f2c14e99)}
+#board .sel{background-image:linear-gradient(#f2c14edd,#f2c14edd)}
+#board .hint{box-shadow:inset 0 0 0 5px #1d7d74}
+#board .check{background-image:radial-gradient(#e0182d 20%,#e0182d00 75%)}
+#board .to::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#3d102288}
+#board .to.has::after{inset:4%;background:none;border:5px solid #3d102288}
+#board svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none;z-index:1}
+#board svg.drag{z-index:5;transition:none}
+#board i{position:absolute;font-style:normal;pointer-events:none}
+.f{right:4px;bottom:3px}.r{left:4px;top:4px}
+#promo{position:absolute;inset:0;background:#260814cc;display:grid;place-content:center;grid-template-columns:repeat(4,minmax(0,92px));gap:8px;z-index:9}
+#promo[hidden]{display:none}
+#promo button{aspect-ratio:1;background:var(--light);padding:4px}
+aside{display:flex;flex-direction:column;gap:12px}
+button,select,textarea{font:500 17px/1.2 "Alegreya Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+#set{display:grid;gap:12px}#rev{display:grid;gap:8px}#set[hidden],#help[hidden],#games[hidden],#dump[hidden],#moves[hidden],#brief[hidden],#rev[hidden],#imp[hidden]{display:none}
+#rev p{margin:0}#prog{color:var(--soft)}#prog:empty,#bad:empty{display:none}#bad{color:#ffb3a6}
+.vh{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#graph{display:block;width:100%;height:84px;background:#160309;cursor:pointer}
+#say{min-height:4.2em}#say b{font-size:19px}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:8px 0;color:var(--soft)}
+#parts{display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;gap:3px 8px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}#parts span:nth-child(3n){text-align:end}
+#parts div{position:relative;height:9px;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--line) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}#parts i{position:absolute;top:0;bottom:0}
+#rev .row button{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px;font-size:16px}#rev .row svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#imp{display:grid;gap:8px}textarea{width:100%;resize:vertical;cursor:text}
+.chip{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--k);vertical-align:-6px;box-shadow:inset 0 -2px 0 #0003}
+.chip svg,#board .chip svg{position:static;width:74%;height:74%;fill:none;stroke:#fff;stroke-width:3.200;stroke-linecap:round;stroke-linejoin:round}.chip .full{fill:#fff;stroke-width:1.500}.chip .thin{stroke-width:2.200}
+#moves b.chip{padding:0;width:22px;height:22px;margin-inline-start:7px;vertical-align:-6px}
+#sum{display:grid;gap:6px}#sum div{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center}#sum strong{flex:1 0 100%;display:flex;justify-content:space-between;font-weight:500}#sum span{display:inline-flex;gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+#say .chip{width:28px;height:28px;vertical-align:-8px;margin-inline-end:4px}#key dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 9px;margin:0 0 6px;font-size:15px;line-height:1.25;align-items:start}#key dd{margin:0}
+#status[class]:not([class=""]){padding:7px 12px;border-radius:6px;font-weight:700;color:#1a0710;justify-self:start}#status.win{background:#a8d66a}#status.lose{background:#ff7d6e}#status.draw{background:#e3bfb4}
+#board .badge{position:absolute;top:-10%;right:-10%;z-index:3;width:42%;height:42%;border:2px solid #fff;box-shadow:0 2px 6px #0008;pointer-events:none}
+#board .end{width:48%;height:48%;top:-13%;right:-13%;z-index:4;--k:#d5303a}#board .end.win{--k:#5a9e2f}#board .end.draw{--k:#8a7580}#board .end.aside{right:auto;left:-13%}
+#menu{position:fixed;inset:auto 0 0;z-index:20;gap:0;background:#2b0a17;border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+#menu button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;border-radius:8px;color:var(--soft);font:500 13px/1.1 "Alegreya Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+#menu svg{width:26px;height:26px;stroke-width:1.900}#menu [aria-pressed=true]{color:var(--mark)}#menu button:focus-visible{outline:3px solid var(--mark);outline-offset:-3px}
+#brief{text-align:start;display:flex;justify-content:space-between;gap:8px;color:var(--soft)}
+#games{display:flex;flex-direction:column;gap:10px}#score{margin:0;color:var(--soft)}#glist{display:grid;gap:6px;align-content:start}
+#all{display:flex;align-items:center;justify-content:center;gap:8px}#all svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round;stroke-linecap:round}
+.gm{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--panel);border-radius:6px}.gm button{border:0;background:none}.gm .open{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:start;padding:8px 4px 8px 10px}
+.gm .chip{grid-row:1/3;width:28px;height:28px}.gm small{color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gm .del{color:var(--soft);padding:0 12px;min-width:44px;font-size:15px}.gm .del.sure{background:#d5303a;color:#fff;border-radius:0 6px 6px 0}.gm.cur{outline:2px solid var(--mark);outline-offset:-2px}
+#help h2{font:700 19px/1.2 Alegreya,Georgia,serif;margin:14px 0 2px}#help p{margin:0}#help footer{margin-top:16px}
+.clk{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--soft);justify-self:end;width:190px}.clk[hidden]{display:none}.clk b{font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums lining-nums}
+.clk.go{background:var(--mark);border-color:var(--mark);color:#3d1022}.clk.low b{color:#ffb3a6}.clk.go.low{background:#ff7d6e;border-color:#ff7d6e}.clk.go.low b{color:#2a0610}
+#tools{display:grid;gap:8px;order:-1}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+nav button{display:grid;place-items:center;padding:0;min-height:52px}
+nav svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#quit.sure{background:#d5303a;border-color:#d5303a;color:#fff}nav .ok{background:#1d7d74;border-color:#1d7d74}nav .wait{animation:w 1s infinite alternate}@keyframes w{to{opacity:.4}}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--mark);color:#3d1022;border-color:var(--mark);font-weight:700}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+#board :focus-visible{outline-offset:-4px;outline-color:#1d7d74}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#name{margin:0;font:700 20px/1.2 Alegreya,Georgia,serif}
+.row .wide{grid-column:1/-1}
+label{display:grid;gap:4px;color:var(--soft)}
+label.tick{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink)}
+input{width:22px;height:22px;accent-color:var(--mark)}
+#ev[hidden]{display:none}
+#bar{height:14px;background:#160309;border:1px solid var(--line)}
+#bar div{height:100%;width:50%;background:var(--light);transition:width .3s}
+#evt{margin:4px 0 0;font-variant-numeric:tabular-nums}
+#moves{background:var(--panel);margin:0;padding:10px 14px;max-height:220px;min-height:64px;overflow-y:auto;display:grid;grid-template-columns:2.4em 1fr 1fr;gap:3px 8px;align-content:start;font-variant-numeric:tabular-nums}
+#moves button{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 6px;border-radius:4px}#moves .now{background:var(--mark);color:#3d1022;font-weight:700}#moves button:focus-visible{outline:3px solid var(--mark)}
+#moves b{padding:5px 0;font-weight:400;color:var(--soft)}
+#moves p{grid-column:1/-1;margin:0;color:var(--soft)}
+footer{color:var(--soft);font-size:14px}footer a{color:inherit}
+@media(max-width:600px) and (orientation:portrait){.timed[data-tab=play]{gap:10px;padding-top:10px}.timed[data-tab=play] h1{display:none}.timed #status[class]:not([class=""]){padding:3px 10px;line-height:1.15}.timed[data-tab=play] :is(header,#ctop){grid-area:1/1}.timed[data-tab=play] header{align-self:center;padding-inline-end:200px}}
+/* Горизонтально: меню | доска | панель. Размеры меняются через переменные: поля, меню, панель, промежуток, высота часов. */
+@media(orientation:portrait){#glist{order:1}:is([data-tab=set],[data-tab=help],[data-tab=games]) :is(.play,.clk,#tools){display:none}}
+@media(min-width:600px) and (orientation:landscape){
+main{--a:12px;--m:48px;--p:236px;--g:12px;--h:0px;--w:min(calc(100dvh - 2*var(--a)),calc(100vw - 2*var(--a) - var(--m) - var(--p) - 2*var(--g)),900px);--b:min(var(--w),calc(100dvh - 2*var(--a) - var(--h)));
+grid-template-columns:var(--m) var(--w) var(--p);grid-template-rows:auto minmax(0,1fr);gap:10px var(--g);align-items:start;padding:var(--a)}
+#menu{position:sticky;inset:var(--a) auto auto;grid-area:1/1/3/2;grid-auto-flow:row;gap:6px;border:0;border-radius:10px;padding:5px;align-content:start;height:calc(100dvh - 2*var(--a))}#menu button{min-height:58px}#menu [aria-pressed=true]{background:var(--panel)}
+.play{grid-column:2;grid-row:1/3;width:var(--b);justify-self:end;position:sticky;top:var(--a)}header{grid-column:3;display:grid;gap:4px;justify-content:stretch}aside{grid-column:3;min-height:100%}
+#tools{order:0;margin-top:auto;position:sticky;bottom:0;background:var(--bg);padding-block:6px;z-index:2}#moves{flex:1 1 0;min-height:112px;max-height:none}
+.timed{grid-template-rows:auto auto auto minmax(0,1fr)}.timed #menu,.timed .play{grid-row:1/5}.timed .clk{grid-column:3;width:auto;justify-self:stretch}.timed aside{grid-row:4}}
+@media(max-height:599px) and (min-width:600px) and (orientation:landscape){:is([data-tab=set],[data-tab=help],[data-tab=games]) :is(.clk,#tools){display:none}#menu span{display:none}#menu button{min-height:44px}nav button{min-height:42px}h1{font-size:24px}}
+@media(min-height:600px) and (min-width:600px) and (orientation:landscape){
+main{--a:14px;--m:62px;--p:280px;--g:14px}#games{flex:1 1 0;min-height:260px}#glist{flex:1 1 0;min-height:0;overflow-y:auto}
+.timed{--h:106px;grid-template-rows:auto auto minmax(0,1fr) auto}.timed .clk{grid-column:2;justify-self:end;width:190px}.timed .play{grid-row:2/4}#cbot{grid-row:4}.timed header{grid-row:1/3}.timed aside{grid-row:3/5}}
+@media(min-height:600px) and (min-width:1100px) and (orientation:landscape){main{--a:20px;--m:72px;--p:316px;--g:22px}}
+@media(min-width:700px) and (orientation:portrait){#tools{grid-template-columns:4fr 6fr}}
+@media(max-width:600px){#board i{font-size:9px}.f{right:2px;bottom:1px}.r{left:2px;top:2px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><!--PIECES--></defs></svg>
+<main>
+<nav id="menu" aria-label="Меню">
+<button data-t="play" aria-label="Игра"><svg viewBox="0 0 24 24"><path d="M9 11h6M12 11c-3 0-4-1.800-4-4a4 4 0 0 1 8 0c0 2.200-1 4-4 4zM10 11c0 4-1.500 5.500-3.500 7h11c-2-1.500-3.500-3-3.500-7M5.500 21h13"/></svg><span>Игра</span></button>
+<button id="review" aria-label="Разбор партии"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 6-8"/></svg><span>Разбор</span></button>
+<button data-t="games" aria-label="Мои партии"><svg viewBox="0 0 24 24"><path d="M3.500 12a8.500 8.500 0 1 0 3-6.500M3.500 4v4.500H8M12 7.500V12l3 2"/></svg><span>Партии</span></button>
+<button data-t="set" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>Настройки</span></button>
+<button data-t="help" aria-label="Справка"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 .900-1 1.700M12 17v.010"/></svg><span>Справка</span></button>
+</nav>
+<header><h1>Lemma</h1><p id="status" role="status">Загружаю движок…</p></header>
+<div class="clk" id="ctop" role="timer" hidden><span></span><b></b></div><div class="play"><div id="board" role="group" aria-label="Шахматная доска"></div><div id="promo" role="dialog" aria-label="Выберите фигуру" hidden></div></div>
+<div class="clk" id="cbot" role="timer" hidden><span></span><b></b></div><aside>
+<div id="set">
+<div class="row"><label>Уровень<select id="level"><option value="0">1. Новичок</option><option value="1">2. Лёгкий</option><option value="2">3. Средний</option><option value="3">4. Сильный</option><option value="4">5. Полная сила</option></select></label>
+<label>Мой цвет<select id="side"><option value="w">Белые</option><option value="b">Чёрные</option></select></label>
+<label>Дебют движка<select id="book"><option value="0">Разные</option><option value="1">Гамбиты</option><option value="-1">Без книги</option></select></label>
+<label>Часы<select id="tc"><option value="">Без часов</option><option value="1+0">1 мин</option><option value="3+2">3 мин + 2 с</option><option value="5+0">5 мин</option><option value="10+0">10 мин</option><option value="15+10">15 мин + 10 с</option><option value="30+0">30 мин</option></select></label></div>
+<label class="tick"><input type="checkbox" id="show">Показывать оценку позиции</label>
+<button id="fresh" class="main">Начать новую партию</button>
+</div>
+<div id="games" hidden><p id="score"></p><div id="glist"></div>
+<button id="all"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Скопировать все партии</button><textarea id="dump" rows="5" readonly hidden aria-label="Все партии в формате PGN"></textarea></div>
+<div id="help" hidden>
+<p>Lemma – шахматный движок с открытой математикой. Он работает прямо на вашем устройстве, поэтому интернет для игры не нужен.</p>
+<h2>Партия</h2><p>Коснитесь фигуры и поля или перетащите её. Смена цвета начинает новую партию, остальные настройки действуют сразу.</p>
+<p>Чтобы сдаться, дважды нажмите флаг.</p>
+<h2>Часы</h2><p>Первый ход каждой стороны не тратит время. Часы стоят в разборе, в настройках, в справке и когда приложение свёрнуто. Отмена хода возвращает время.</p>
+<h2>Партии</h2><p>Каждая партия сохраняется сама, последние 500. Они хранятся только на этом устройстве: если удалить приложение или данные браузера, они пропадут. Поэтому иногда копируйте их в заметки. Вставленные чужие партии в список не попадают.</p>
+<h2>Разбор</h2><p>Каждый ход получает отметку от бриллиантового до зевка. Оценивает сама Lemma, поэтому она может ошибаться.</p>
+<footer><span id="ver">Lemma 1.4. </span>Фигуры: Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</footer>
+</div>
+<div id="rev" hidden>
+<p id="prog" role="status"></p>
+<div id="sum"></div>
+<svg id="graph" role="img" aria-label="Ожидаемый результат белых по ходу партии"></svg>
+<div id="say"></div>
+<details id="why"><summary>Из чего складывается оценка</summary><div id="parts"></div></details>
+<details id="key"><summary>Что значат отметки</summary><dl></dl></details>
+<div class="row"><button id="from"><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Играть отсюда</button><button id="paste"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M4 15v5h16v-5"/></svg>Вставить PGN</button></div>
+<form id="imp" hidden><label>Запись партии<textarea id="pgn" rows="4" placeholder="1. e4 e5 2. Nf3 Nc6 …"></textarea></label><p id="bad"></p><button class="main">Разобрать</button></form>
+</div>
+<button id="brief" aria-label="Открыть настройки"></button>
+<div id="ev" hidden><div id="bar"><div></div></div><p id="evt">Оценка появится на вашем ходу</p></div>
+<p id="name" hidden></p>
+<div id="moves" aria-label="Запись партии"></div>
+<div id="tools"><nav aria-label="Просмотр ходов"><button id="first" aria-label="К началу партии" title="К началу партии"><svg viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM6 5v14"/></svg></button><button id="prev" aria-label="Предыдущий ход" title="Предыдущий ход"><svg viewBox="0 0 24 24"><path d="M16 4l-9 8 9 8"/></svg></button><button id="next" aria-label="Следующий ход" title="Следующий ход"><svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8"/></svg></button><button id="end" aria-label="К последнему ходу" title="К последнему ходу"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></svg></button></nav>
+<nav aria-label="Партия"><button id="new" aria-label="Новая партия" title="Новая партия" class="main"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button><button id="undo" aria-label="Взять ход назад" title="Взять ход назад"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4"/></svg></button><button id="tip" aria-label="Подсказка" title="Подсказка"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c1 1 1 1.500 1 2.500h6c0-1 0-1.500 1-2.500A6 6 0 0 0 12 3z"/></svg></button><button id="quit" aria-label="Сдаться" title="Сдаться"><svg viewBox="0 0 24 24"><path d="M6 4v17M6 5h12l-3 4 3 4H6"/></svg></button><button id="flip" aria-label="Повернуть доску" title="Повернуть доску"><svg viewBox="0 0 24 24"><path d="M8 20V4M8 4L4 8M8 4l4 4M16 4v16M16 20l-4-4M16 20l4-4"/></svg></button><button id="copy" aria-label="Копировать запись партии (PGN)" title="Копировать запись партии (PGN)"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg></button></nav></div>
+</aside></main>
+<script type="text/plain" id="engine">/*ENGINE*/</script>
+<script type="text/plain" id="driver">
+;let api,id;let last='';Lemma({print:t=>{last=t;postMessage({id,info:t})},...self.lemmaOptions}).then(m=>{const s='string',n='number';
+api={init:m.cwrap('mc_init',null,[n]),game:m.cwrap('mc_game',s,[s]),best:m.cwrap('mc_best',s,[n,n]),book:m.cwrap('mc_book',s,[n,n]),line:m.cwrap('mc_line',s,[s]),explain:m.cwrap('mc_explain',s,[]),second:m.cwrap('mc_second',s,[s,n]),traits:m.cwrap('mc_traits',s,[s]),load:m.cwrap('mc_import',s,[s]),weak:m.cwrap('mc_weak',s,[n,n,n,n])};
+const T=self.lemmaThreads||1;api.init(T);if(T>1){api.game('');api.best(30,0)} // проба: если потоки не заработают, страница возьмёт запасной движок
+postMessage({ready:T})}).catch(e=>postMessage({fail:String(e)}));
+onmessage=e=>{const q=e.data;id=q.id;last='';const s=api.game(q.moves);let r,x;
+if(q.style>=0&&(r=api.book(q.style,q.seed)));else if(q.go==='best')r=api.best(q.ms,q.solo?1:0);else if(q.go==='weak')r=api.weak(q.d,q.t,q.seed,q.ms);
+if(q.go==='review'){r=api.best(q.ms,0);x={info:last,line:api.line(last.split(' pv ')[1]||''),parts:api.explain(),traits:api.traits(q.played)};
+if(r===q.played&&q.played){last='';if(s.split('\n')[1].trim().includes(' ')){api.second(r,200);x.second=last}}}
+if(q.go==='load')x=api.load(q.text);
+postMessage({id:q.id,state:s,move:r,x})}
+</script>
+<script>{
+const $=id=>document.getElementById(id),board=$('board'),KEY='mathchess-1'
+const LEVELS=[{d:2,t:120},{d:2,t:50},{d:3,t:20},{ms:300,solo:1},{ms:3000}] // solo - одним потоком
+const K=0.006281 // из подбора весов: вероятность = 1/(1+exp(-K·оценка))
+let g={moves:[],side:'w',level:1,flip:false,show:false,book:0,review:false,tc:'',clk:null,flag:'',quit:''} // flag - у кого упал флаг, quit - кто сдался
+let st=null,sel='',tip='',busy=false,ready=false,job=0,slide=false,drag=null,moved=false
+
+// ---- движок в фоновом потоке ----
+// Два движка: многопоточный (файлы рядом с сайтом, нужна общая память) и запасной однопоточный внутри страницы.
+const MT='' // папка многопоточного движка, её вписывает web/site.py
+let worker,threads=1
+const wait=new Map()
+const fail=t=>{$('status').textContent='Движок не запустился: '+t}
+function launch(many){
+  let late,w;const bad=t=>{clearTimeout(late);if(w!==worker)return;if(!many||ready)return fail(t);w?.terminate();launch(false)}
+  try{
+    const cores=navigator.hardwareConcurrency||1
+    w=worker=new Worker(many?`${MT}run.js?n=${cores<4?2:4}`:URL.createObjectURL(new Blob([$('engine').textContent,$('driver').textContent],{type:'text/javascript'})))
+  }catch(e){w=worker=undefined;return bad(e.message)}
+  if(many)late=setTimeout(()=>bad('нет ответа'),15000)
+  w.onerror=e=>{e.preventDefault?.();bad(e.message||'ошибка потока')}
+  w.onmessage=e=>{const m=e.data
+    if(m.fail)return bad(m.fail)
+    if(m.ready){clearTimeout(late);if(w!==worker)return;ready=true;threads=m.ready;$('ver').textContent='Lemma 1.4, потоков: '+threads+'. ';return sync()}
+    const q=wait.get(m.id);if(!q)return
+    if(m.info){q.info=m.info;return}
+    wait.delete(m.id);q.done({...m,info:q.info})}
+}
+launch(!!MT&&self.crossOriginIsolated===true)
+const ask=q=>new Promise(done=>{const id=++job;wait.set(id,{done});worker.postMessage({...q,id,moves:g.moves.slice(0,q.upto).join(' ')})})
+const parse=s=>{const[f,l,c,r,san,name,all]=s.split('\n');return{name,fens:all.split('|'),fen:f,legal:l.trim()?l.trim().split(' '):[],check:c==='1',result:r,san:san.trim()?san.trim().split(' '):[]}}
+
+// ---- часы ----
+// g.clk: w и b - оставшиеся миллисекунды, inc - добавка за ход, h[n] - время обеих сторон после n полуходов.
+// Первый ход каждой стороны бесплатный. В разборе и когда страница скрыта, часы стоят.
+let since=0 // когда пошло время стороны, чей ход; 0 - часы стоят
+const toMove=()=>g.moves.length%2?'b':'w'
+const left=c=>Math.max(0,g.clk[c]-(since&&c===toMove()?performance.now()-since:0))
+const bank=()=>{if(since)g.clk[toMove()]=left(toMove());since=0}
+function setClock(){ // время, которое было в этой позиции, или полное, если оно неизвестно
+  since=0;g.flag=g.quit='';const n=g.moves.length,[m,inc]=g.tc.split('+').map(Number)
+  if(!g.tc)return g.clk=null
+  const h=(g.clk?.h||[]).slice(0,n+1),t=h[n]||[m*6e4,m*6e4];h[n]=t;g.clk={w:t[0],b:t[1],inc:inc*1000,h}}
+function press(){ // сторона, чей ход, нажимает часы; ход добавляется в партию сразу после этого
+  if(!g.clk)return;const c=toMove(),n=g.moves.length;bank()
+  if(n>1)g.clk[c]+=g.clk.inc
+  g.clk.h[n+1]=[g.clk.w,g.clk.b]}
+const flagged=()=>{const men=st.fen.split(' ')[0].replace(g.flag==='w'?/[^a-z]/g:/[^A-Z]/g,'');return men.length>1?'time':'timedraw'}
+const clockText=t=>{const d=Math.ceil(t/100);if(d<100)return`0:0${Math.floor(d/10)},${d%10}`;const s=Math.ceil(t/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,0)}`}
+function tick(){
+  $('ctop').hidden=$('cbot').hidden=!g.clk||g.review;document.querySelector('main').classList.toggle('timed',!$('ctop').hidden);if(!g.clk||!st)return
+  const go=ready&&!g.flag&&!st.result&&!g.review&&tab==='play'&&!document.hidden&&g.moves.length>1,c=toMove()
+  if(go&&!since)since=performance.now();else if(!go&&since)bank()
+  if(since&&!pend&&!left(c)){ // флаг упал: ответ движка, если он ещё думает, отбрасывается
+    g.clk[c]=0;since=0;g.flag=c;st.result=flagged();turn++;busy=false;sel='';tip='';$('promo').hidden=true;record();save();draw();return}
+  ;[$('ctop'),$('cbot')].forEach((e,i)=>{const my=(i===1)!==g.flip,x=my===(g.side==='w')?'w':'b',t=left(x)
+    e.firstChild.textContent=my?'Вы':'Lemma';e.lastChild.textContent=clockText(t);e.className='clk '+(x===c&&!st.result?'go ':'')+(t<2e4?'low':'')})}
+setInterval(tick,100)
+document.addEventListener('visibilitychange',()=>{if(st)tick();if(g.clk)save()})
+addEventListener('pagehide',()=>{if(g.clk){bank();save()}})
+
+// ---- история партий ----
+// Список лежит отдельно от текущей партии. g.id связывает текущую партию с её записью в списке.
+const STORE='lemma-games'
+let games=[],sure=''
+// законченная партия хранится один раз, даже если последний ход отменили и сделали снова
+const once=x=>{const seen=new Set();return x.filter(g=>{const k=[g.moves,g.side,g.level,g.res,g.flag,g.quit].join();return!g.res||!seen.has(k)&&seen.add(k)})}
+const readGames=()=>{try{const x=JSON.parse(localStorage.getItem(STORE));if(Array.isArray(x))games=once(x)}catch{}return games}
+const writeGames=x=>{games=once(x).slice(0,500);for(;;)try{localStorage.setItem(STORE,JSON.stringify(games));return}catch{if(games.length<20)return;games=games.slice(0,-10)}}
+function record(){ // после каждого хода; чужая вставленная партия и разбор не записываются
+  if(g.review||g.back)return
+  const all=readGames().slice(),i=g.id?all.findIndex(x=>x.id===g.id):-1,old=all[i],moves=g.moves.join(' ')
+  if(g.moves.length<2){if(old){all.splice(i,1);writeGames(all)}return}
+  g.id||=Date.now().toString(36)+Math.random().toString(36).slice(2,6)
+  const o=ending(),x={id:g.id,t:old?.moves===moves?old.t:Date.now(),moves,san:st.san.join(' '),name:st.name,side:g.side,level:g.level,book:g.book,tc:g.tc,res:o?o.won||'d':'',flag:g.flag,quit:g.quit,clk:o?null:g.clk}
+  if(old?.moves===moves)all[i]=x;else{if(old)all.splice(i,1);all.unshift(x)}
+  writeGames(all);save()}
+const LEVEL=i=>$('level').options[i].text.slice(3)
+function listGames(){const all=readGames(),n={win:0,draw:0,lose:0},row=x=>{
+    const k=!x.res?'':x.res==='d'?'draw':x.res===x.side?'win':'lose';if(k)n[k]++
+    const d=new Date(x.t),when=d.toLocaleDateString('ru',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})
+    const c={win:['Победа','win','#5a9e2f'],draw:['Ничья','draw','#8a7580'],lose:['Поражение',x.quit?'resign':x.flag?'time':'mate','#d5303a'],'':['Не окончена','forced','#3b7dd8']}[k]
+    return`<div class="gm${x.id===g.id?' cur':''}"><button class="open" data-id="${x.id}"><b class="chip" style="--k:${c[2]}">${icon(c[1])}</b><span><b>${c[0]}</b>, ${LEVEL(x.level).toLowerCase()}, ${x.side==='w'?'белыми':'чёрными'}</span><small>${when} · ходов: ${Math.ceil(x.san.split(' ').length/2)}${x.name?' · '+x.name:''}</small></button><button class="del${sure===x.id?' sure':''}" data-id="${x.id}" aria-label="Удалить партию">${sure===x.id?'Удалить':'✕'}</button></div>`}
+  const h=all.map(row).join('')
+  $('score').textContent=all.length?`Побед ${n.win}, ничьих ${n.draw}, поражений ${n.lose}`:'Здесь появятся ваши партии. Сыграйте хотя бы один ход.'
+  $('glist').innerHTML=h;$('all').hidden=!all.length;if(!all.length)$('dump').hidden=true}
+const keep=()=>({moves:g.moves,side:g.side,flip:g.flip,clk:g.clk,flag:g.flag,quit:g.quit,level:g.level,id:g.id})
+function openGame(x){
+  if(x.id===g.id){if(x.res)$('review').onclick();else open('play');return}
+  if(g.clk)bank();record();const base={moves:x.moves.split(' '),side:x.side,level:x.level,flip:false,flag:x.flag||'',quit:x.quit||'',pl:null}
+  if(x.res){g.back=keep();Object.assign(g,base,{clk:null,id:'',review:true})} // законченная - в разбор, текущая вернётся после него
+  else Object.assign(g,base,{clk:x.clk,tc:x.tc,book:x.book,id:x.id,back:null}) // незаконченная - играем дальше
+  since=0;tab='play';sel='';scrollTo(0,0);layout();sync()}
+$('glist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,x=readGames().find(x=>x.id===id)
+  if(b.classList.contains('open')){sure='';if(x)openGame(x);return}
+  if(sure!==id){sure=id;return listGames()}
+  sure='';writeGames(games.filter(x=>x.id!==id));if(g.id===id)g.moves=[],reset(),open('games');else listGames()}
+function pgn(x){const d=new Date(x.t),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,0)).join('.'),res=!x.res?'*':x.res==='d'?'1/2-1/2':x.res==='w'?'1-0':'0-1'
+  const pl=['Player',`Lemma (level ${x.level+1})`];if(x.side==='b')pl.reverse();if(x.pl)x.pl.forEach((v,i)=>pl[i]=v||'?')
+  const[m,inc]=(x.tc||'').split('+')
+  return`[Event "Lemma"]\n[Date "${day}"]\n[White "${pl[0]}"]\n[Black "${pl[1]}"]\n[Result "${res}"]\n${m?`[TimeControl "${m*60}+${inc}"]\n`:''}\n`+x.san.map((v,i)=>(i%2?'':i/2+1+'. ')+v).join(' ')+' '+res}
+$('all').onclick=async()=>{const t=readGames().map(x=>pgn({...x,san:x.san.split(' ')})).join('\n\n');let ok=true
+  try{await navigator.clipboard.writeText(t)}catch{ok=false}
+  $('dump').hidden=ok;if(!ok){$('dump').value=t;$('dump').select()}
+  const b=$('all'),was=b.innerHTML;b.textContent=ok?'Скопировано':'Выделите текст ниже и скопируйте';b.disabled=true;setTimeout(()=>{b.innerHTML=was;b.disabled=false},2000)}
+
+// ---- ход партии ----
+let tab='play' // что показывает панель: play, games, set или help; разбор хранится в g.review
+let pend=false // движок ещё не ответил, какая позиция на доске
+let view=null // номер показанной позиции или null, если показана текущая
+let looks=0
+let turn=0 // меняется при каждом новом ходе или отмене: ответы на старую позицию отбрасываются
+const mine=()=>st&&!st.result&&st.fen.split(' ')[1]===g.side
+async function sync(){
+  if(!ready)return
+  const t=++turn;pend=true;save();busy=false;tip='';view=null
+  const a=await ask({});if(t!==turn)return
+  pend=false;st=parse(a.state);if(g.flag)st.result=flagged();else if(g.quit)st.result='resign';record();draw()
+  if(g.review)return analyse()
+  if(st.result){if(g.show)$('evt').textContent='Партия окончена';return}
+  if(!mine()){
+    busy=true;draw()
+    const L=LEVELS[g.level],start=Date.now()
+    // С часами движок тратит на ход не больше 1/30 остатка и 70% добавки.
+    const cap=g.clk?Math.max(20,left(toMove())/30+g.clk.inc*.7):1e9
+    const seed=Math.random()*2**32>>>0
+    const r=await ask({...(L.ms?{go:'best',ms:Math.min(L.ms,cap),solo:L.solo}:{go:'weak',d:L.d,t:L.t,ms:Math.min(150,cap)}),seed,style:g.book})
+    await new Promise(f=>setTimeout(f,Math.max(0,Math.min(350,cap)-(Date.now()-start))))
+    if(t!==turn)return
+    press();g.moves.push(r.move);slide=true;sync()
+  }else if(g.show)evaluate()
+}
+const seen=()=>view??g.moves.length
+const num=v=>(v>0?'+':v<0?'−':'')+(Math.abs(v)/100).toFixed(2).replace('.',',')
+const pct=p=>Math.round(p*100)+'%'
+
+// ---- разбор партии ----
+// Потеря хода = насколько упал ожидаемый результат того, кто ходил. Границы: 5%, 10%, 20%.
+// Значки 24×24, белым по цветному кругу.
+const bang=x=>`<path d="M${x} 5v8.500M${x} 18.600v.010"/>`,ask1=x=>`<path d="M${x-3.4} 8.200a3.400 3.400 0 1 1 5 3c-1.100.600-1.600 1.200-1.600 2.500M${x} 18.600v.010"/>`
+const ICON={brilliant:bang(8.5)+bang(15.5),great:bang(12),mistake:ask1(12),blunder:ask1(7)+ask1(17),inaccuracy:ask1(8)+bang(17),
+  best:'<path class="full" d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.900-5.300-2.900-5.300 2.900 1.100-5.900L3.500 9.700l5.900-.800z"/>',
+  excellent:'<path class="full" d="M4 11h2.500v8H4zM9 11l3.300-7c1.500 0 2.400 1.200 2.100 2.600L13.800 9.600H18c1.300 0 2.100 1 1.800 2.200l-1.400 5.600c-.300 1-1 1.600-2 1.600H9z"/>',
+  good:'<path d="M5.500 12.500l4.500 4.500 8.500-9.500"/>',book:'<path class="thin" d="M12 7c-2-1.400-4.500-2-7.500-2v12c3 0 5.500.600 7.500 2 2-1.400 4.500-2 7.500-2V5c-3 0-5.500.600-7.500 2zM12 7v12"/>',
+  forced:'<path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500"/>',
+  win:'<path class="full" d="M4.500 18.500h15M4.500 14.500L3.500 7l5 3.500L12 5l3.500 5.500 5-3.500-1 7.500z"/>',mate:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
+  resign:'<path d="M7 4v17"/><path class="full" d="M7 4.500h11l-2.500 4 2.500 4H7z"/>',
+  time:'<path class="thin" d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 7v5l3.500 2"/>',draw:'<path d="M6 9h12M6 15h12"/>'}
+const icon=k=>`<svg viewBox="0 0 24 24">${ICON[k]}</svg>`
+// [название, знак, цвет, правило]
+const KIND={
+  brilliant:['бриллиантовый ход','!!','#0f9c8e','Лучший ход, который отдаёт материал (от 2 пешек), и позиция после него не хуже равной.'],
+  great:['сильный ход','!','#3b7dd8','Лучший ход, а второй по силе хуже на 10% и больше. Ответы на шах и простой выигрыш фигуры не в счёт.'],
+  best:['лучший ход','★','#5a9e2f','Совпал с выбором Lemma.'],
+  excellent:['отличный ход','✓','#5a9e2f','Потеря меньше 2%.'],
+  good:['хороший ход','+','#76934a','Потеря от 2 до 5%.'],
+  book:['ход из дебютной книги','≡','#a06a3c','Известный дебютный вариант.'],
+  forced:['единственный ход','→','#8a7580','Других ходов по правилам нет.'],
+  inaccuracy:['неточность','?!','#c08600','Потеря от 5%.'],
+  mistake:['ошибка','?','#dd6b16','Потеря от 10%.'],
+  blunder:['зевок','??','#d5303a','Потеря от 20%.']}
+const chip=(k,c='')=>`<b class="chip ${c}" style="--k:${KIND[k][2]}" role="img" aria-label="${KIND[k][0]}" title="${KIND[k][0]}">${icon(k)}</b>`
+$('key').querySelector('dl').innerHTML=Object.keys(KIND).map(k=>`<dt>${chip(k)}</dt><dd><b>${KIND[k][0][0].toUpperCase()+KIND[k][0].slice(1)}.</b> ${KIND[k][3]}</dd>`).join('')
+const known=()=>g.an&&g.an.v===2&&g.an.m===g.moves.join(' ')?g.an.r:[]
+function verdict(n){ // о ходе, который привёл к позиции n
+  const r=known(),a=r[n-1],b=r[n];if(!n||!a||!b)return null
+  const me=p=>n%2?p:1-p,own=a.best===g.moves[n-1],d=own?0:Math.max(0,me(a.p)-me(b.p))
+  const back=n>1&&g.moves[n-2].slice(2,4)===g.moves[n-1].slice(2,4)&&/x/.test(st.san[n-2]) // простой ответный размен
+  let book=true;for(let i=0;i<=n&&book;i++)book=!r[i]||r[i].known
+  const k=a.legal===1?'forced':book&&d<.2?'book':d>=.2?'blunder':d>=.1?'mistake':d>=.05?'inaccuracy':
+    own&&a.offer>=200&&me(b.p)>=.5&&a.p2!==null&&me(a.p2)<.9?'brilliant':own&&a.p2!==null&&!back&&!a.easy&&me(a.p)-me(a.p2)>=.1?'great':
+    own?'best':d<.02?'excellent':'good'
+  return{a,b,own,d,k,bad:d>=.05&&k!=='book'&&k!=='forced'}}
+const score=(info,black)=>{const m=(info||'').match(/depth (\d+) score (cp|mate) (-?\d+)/);if(!m)return null
+  const v=black?-m[3]:+m[3],mate=m[2]==='mate';return{p:mate?(v>0?1:0):1/(1+Math.exp(-K*v)),t:mate?`мат в ${Math.abs(v)}`:num(v)}}
+async function analyse(){
+  const t=turn,len=g.moves.length,key=g.moves.join(' ')
+  if(!g.an||g.an.v!==2||g.an.m!==key)g.an={v:2,m:key,r:Array(len+1).fill(null)}
+  const r=g.an.r
+  // С конца к началу: таблица перестановок уже знает, что было дальше, и оценки соседних ходов согласованы.
+  for(let i=len;i>=0&&len;i--){if(r[i])continue
+    const a=await ask({go:'review',ms:300,upto:i,played:g.moves[i]||''});if(t!==turn)return
+    const s=parse(a.state),black=s.fen.split(' ')[1]==='b',m=score(a.x.info,black),m2=score(a.x.second,black),[bk,offer,easy]=a.x.traits.split(' ')
+    const e={known:bk==='1',offer:+offer,easy:easy==='1',legal:s.legal.length,p2:m2?m2.p:null,p:.5,t:'ничья',best:'',line:'',parts:[...a.x.parts.matchAll(/^(\w[\w -]*?) +-?\d+ +-?\d+ +(-?\d+)$/gm)].map(x=>[x[1],+x[2]])}
+    if(s.result==='mate'){e.p=black?1:0;e.t='мат'}
+    else if(s.result==='stalemate'||s.result==='material'||(s.result&&i===len));
+    else if(m){e.p=m.p;e.t=m.t;e.best=a.move;e.line=a.x.line}
+    r[i]=e;if(i===seen()||i===seen()-1)draw();else{list();panel()}}
+  save();panel()}
+const PART={material:'Материал','piece-square':'Место фигур','bishop pair':'Два слона',mobility:'Подвижность','passed pawns':'Проходные пешки','king attack':'Атака на короля','king shelter':'Укрытие короля',tempo:'Право хода','rook files':'Открытые линии ладей',outposts:'Форпосты',threats:'Угрозы','pawn shape':'Пешечная структура'}
+function panel(){
+  const r=known(),len=g.moves.length,n=seen(),left=len?Array.from({length:len+1},(_,i)=>r[i]).filter(x=>!x).length:0
+  $('prog').textContent=!len?'Сыграйте партию или вставьте запись чужой.':left?`Считаю: ${len+1-left} из ${len+1} позиций`:''
+  $('sum').innerHTML=['Белые','Чёрные'].map((name,c)=>{const k={};let sum=0,cnt=0
+    for(let i=1+c;i<=len;i+=2){const v=verdict(i);if(v){k[v.k]=(k[v.k]||0)+1;sum+=v.d;cnt++}}
+    return`<div><strong><span>${name}</span><span>${cnt?'потеря за ход '+(sum/cnt*100).toFixed(1).replace('.',',')+'%':''}</span></strong>${Object.keys(KIND).filter(x=>k[x]).map(x=>`<span>${chip(x)}${k[x]}</span>`).join('')}</div>`}).join('')
+  const G=$('graph'),W=G.clientWidth,H=G.clientHeight,x=i=>len?4+i/len*(W-8):W/2,y=p=>3+(1-p)*(H-6)
+  if(W){G.setAttribute('viewBox',`0 0 ${W} ${H}`);let area='',dots='',run=[]
+    const flush=()=>{if(run.length)area+=`<path fill="var(--light)" d="M${x(run[0])} ${H}${run.map(i=>`L${x(i).toFixed(1)} ${y(r[i].p).toFixed(1)}`).join('')}L${x(run.at(-1))} ${H}z"/>`;run=[]}
+    for(let i=0;i<=len;i++){if(r[i])run.push(i);else flush();const v=verdict(i)
+      if(v&&/brill|great|mist|blun/.test(v.k))dots+=`<circle cx="${x(i)}" cy="${y(r[i].p)}" r="4.500" fill="${KIND[v.k][2]}" stroke="#160309" stroke-width="1.500"/>`}
+    flush();G.innerHTML=area+`<path d="M0 ${H/2}H${W}" stroke="#b85c43" stroke-dasharray="4 4"/><path d="M${x(n)} 0V${H}" stroke="#1d9d91" stroke-width="3"/>`+dots}
+  const v=verdict(n),e=r[n],no=n?`${Math.ceil(n/2)}${n%2?'.':'…'} ${st.san[n-1]||''}`:'Начало партии'
+  let h=`${v?chip(v.k)+' ':''}<b>${no}</b>`
+  if(v)h+=` ${KIND[v.k][0]}`
+  if(e)h+=`<br>Оценка ${e.t}, ожидаемый результат белых ${v&&v.bad?pct(v.a.p)+' → ':''}${pct(e.p)}`
+  if(v&&v.bad&&v.a.line)h+=`<br>Лучше <b>${v.a.line.split(' ')[0]}</b>${v.a.line.includes(' ')?', дальше '+v.a.line.split(' ').slice(1).join(' '):''}`
+  else if(e&&e.line)h+=`<br>Теперь лучший ход <b>${e.line.split(' ')[0]}</b>`
+  $('say').innerHTML=h
+  const ps=(e?e.parts:[]).filter(x=>x[1]),top=Math.max(100,...ps.map(x=>Math.abs(x[1])))
+  $('parts').innerHTML=ps.map(([k,d])=>{const w=Math.abs(d)/top*50;return`<span>${PART[k]||k}</span><div><i style="width:${w}%;${d>0?'left:50%;background:var(--light)':'right:50%;background:#c98a96'}"></i></div><span>${num(d)}</span>`}).join('')||(e?'<span>Всё поровну</span>':'')
+  $('from').disabled=!len||!!(st.result&&st.result!=='resign'&&n===len)
+}
+async function evaluate(){
+  const t=turn,n=++looks,at=seen(),fen=st.fens[at]
+  await new Promise(f=>setTimeout(f,200));if(t!==turn||n!==looks)return // при листании считаем только последнюю позицию
+  const r=await ask({go:'best',ms:g.clk?150:400,upto:at});if(t!==turn||n!==looks||!r.info)return
+  const m=r.info.match(/depth (\d+) score (cp|mate) (-?\d+)/);if(!m)return
+  let v=+m[3];if(fen.split(' ')[1]==='b')v=-v
+  const mate=m[2]==='mate',p=mate?(v>0?1:0):1/(1+Math.exp(-K*v))
+  $('bar').firstElementChild.style.width=(p*100).toFixed(1)+'%'
+  $('evt').textContent=mate?`Мат ставят ${v>0?'белые':'чёрные'}, ходов: ${Math.abs(v)}`:`${num(v)} · ожидаемый результат белых ${Math.round(p*100)}% · глубина ${m[1]}`
+}
+function play(uci,anim){if(g.clk&&g.moves.length>1&&!left(toMove()))return tick()
+  tab='play';press();g.moves.push(uci);sel='';slide=anim;sync()}
+function tryMove(from,to,anim){
+  const m=st.legal.filter(x=>x.startsWith(from+to));if(!m.length)return false
+  if(m[0].length===5){const box=$('promo');box.hidden=false
+    const name={q:'Ферзь',r:'Ладья',b:'Слон',n:'Конь'}
+    box.innerHTML=['q','r','b','n'].map(p=>`<button data-p="${p}" aria-label="${name[p]}"><svg width="100%" height="100%"><use href="#p${g.side==='w'?p.toUpperCase():p}"/></svg></button>`).join('')
+    box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;sel='';if(b)play(from+to+b.dataset.p,anim);else draw()}
+    box.firstChild.focus()
+  }else play(m[0],anim)
+  return true
+}
+
+// ---- рисование ----
+const cells={}
+const NAMES={p:'пешка',n:'конь',b:'слон',r:'ладья',q:'ферзь',k:'король'}
+function layout(){board.innerHTML='';const fl=g.flip!==(g.side==='b')
+  for(let i=0;i<64;i++){const c=fl?7-i%8:i%8,r=fl?i>>3:7-(i>>3),b=document.createElement('button')
+    b.dataset.s='abcdefgh'[c]+(r+1);if((c+r)%2===0)b.className='d'
+    cells[b.dataset.s]=b;board.append(b)}}
+function squares(){const m={};let r=8,c=0;for(const x of st.fens[seen()].split(' ')[0]){if(x==='/'){r--;c=0}else if(x>='1'&&x<='8')c+=+x;else m['abcdefgh'[c++]+r]=x}return m}
+function panes(){const t=g.review?'review':tab,m=document.querySelector('main');m.dataset.tab=t
+  $('set').hidden=t!=='set';$('help').hidden=t!=='help';$('games').hidden=t!=='games';if(t==='games')listGames();$('rev').hidden=t!=='review';$('brief').hidden=t!=='play';$('ev').hidden=t!=='play'||!g.show
+  $('moves').hidden=t!=='play'&&t!=='review';if($('moves').hidden)$('name').hidden=true
+  document.querySelectorAll('#menu [data-t]').forEach(b=>b.ariaPressed=b.dataset.t===t)}
+function open(t){if(g.review)$('review').onclick();tab=t;scrollTo(0,0);draw()}
+document.querySelectorAll('#menu [data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t))
+$('brief').onclick=()=>open('set')
+// Итог партии: кто выиграл ('w', 'b' или '' при ничьей) и как сказать это игроку.
+function ending(){const r=st.result;if(!r)return null
+  const lost=r==='mate'?st.fen.split(' ')[1]:r==='time'?g.flag:r==='resign'?g.quit:'',won=lost&&(lost==='w'?'b':'w')
+  const text=r==='resign'?'Вы сдались':won?`Вы ${won===g.side?'выиграли':'проиграли'}: ${r==='mate'?'мат':won===g.side?'у Lemma вышло время':'вышло время'}`:'Ничья: '+{stalemate:'пат',material:'мат невозможен',fifty:'50 ходов без взятий и ходов пешек',repetition:'позиция повторилась трижды',timedraw:'время вышло, но у соперника один король'}[r]
+  return{won,text,kind:!won?'draw':won===g.side?'win':'lose'}}
+const END={win:'победа',mate:'мат',time:'время вышло',resign:'сдался',draw:'ничья'}
+function kings(at){const o=ending();if(!o)return
+  for(const s in at)if(/k/i.test(at[s])){const c=at[s]==='K'?'w':'b',k=!o.won?'draw':c===o.won?'win':st.result
+    cells[s].insertAdjacentHTML('beforeend',`<b class="chip badge end ${k}${cells[s].querySelector('.badge')?' aside':''}">${icon(k)}</b>`);cells[s].ariaLabel+=', '+END[k]}}
+function draw(){
+  if(!st)return
+  tick()
+  if(g.review){const e=known()[seen()];tip=e?e.best:''}
+  const at=squares(),n=seen(),live=view===null,last=g.moves[n-1]||'',w=st.fen.split(' ')[1]==='w',to=sel?st.legal.filter(m=>m.startsWith(sel)).map(m=>m.slice(2,4)):[]
+  const all=Object.keys(cells)
+  all.forEach((s,i)=>{const b=cells[s],p=at[s],k=b.classList
+    k.toggle('last',!!last&&(s===last.slice(0,2)||s===last.slice(2,4)));k.toggle('sel',s===sel)
+    k.toggle('to',to.includes(s));k.toggle('has',!!p);k.toggle('hint',!!tip&&(s===tip.slice(0,2)||s===tip.slice(2,4)))
+    k.toggle('check',p===(st.fens[n].split(' ')[1]==='w'?'K':'k')&&/[+#]/.test(st.san[n-1]||''))
+    b.innerHTML=(p?`<svg><use href="#p${p}"/></svg>`:'')+(i>55?`<i class="f">${s[0]}</i>`:'')+(i%8?'':`<i class="r">${s[1]}</i>`)
+    b.ariaLabel=s+(p?`, ${p<'a'?'белые':'чёрные'}: ${NAMES[p.toLowerCase()]}`:'')})
+  if(slide&&last&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+    const a=cells[last.slice(0,2)].getBoundingClientRect(),z=cells[last.slice(2,4)],b=z.getBoundingClientRect()
+    z.style.zIndex=4
+    z.querySelector('svg').animate([{transform:`translate(${a.x-b.x}px,${a.y-b.y}px)`},{transform:'none'}],{duration:180,easing:'ease-out'}).onfinish=()=>z.style.zIndex=''}
+  const mark=g.review&&verdict(n);if(mark)cells[last.slice(2,4)].insertAdjacentHTML('beforeend',chip(mark.k,'badge'))
+  if(live)kings(at)
+  slide=false
+  const me=mine()
+  $('status').textContent=g.review?'Разбор партии':!live?(n?`Просмотр: ход ${Math.ceil(n/2)}, ${n%2?'белые':'чёрные'}`:'Просмотр: начало партии'):(ending()?.text||(me?(st.check?'Вам шах':'Ваш ход'):'Движок думает…'))
+  $('status').className=live&&!g.review&&ending()?.kind||''
+  $('first').disabled=$('prev').disabled=!n;$('next').disabled=$('end').disabled=live
+  $('undo').disabled=g.moves.length<(g.side==='w'?1:2);$('undo').disabled||=g.review;$('tip').disabled=!me||busy||g.review;$('review').ariaPressed=g.review;$('quit').disabled=g.review||!!st.result||g.moves.length<2;if($('quit').disabled)calm();$('copy').disabled=!g.moves.length
+  $('level').value=g.level;$('side').value=g.side;$('show').checked=g.show;$('book').value=g.book;$('tc').value=g.tc;const who=g.pl&&g.pl.some(Boolean)?g.pl.map(x=>x||'?').join(' – '):'';$('name').textContent=[who,st.name].filter(Boolean).join('. ');$('name').hidden=!$('name').textContent;$('brief').innerHTML=`<span>${$('level').selectedOptions[0].text.slice(3)}, ${g.side==='w'?'белыми':'чёрными'}</span><span>${$('tc').selectedOptions[0].text}</span>`
+  panes();list();if(g.review)panel()
+}
+function list(){const n=seen()
+  const one=i=>{const v=g.review&&verdict(i+1);return`<button data-n="${i+1}"${i+1===n?' class="now" aria-current="true"':''}>${st.san[i]}${v?chip(v.k):''}</button>`}
+  let h='';for(let i=0;i<st.san.length;i+=2)h+=`<b>${i/2+1}.</b>${one(i)}${i+1<st.san.length?one(i+1):'<span></span>'}`
+  $('moves').innerHTML=h||'<p>Здесь появится запись партии.</p>';follow()
+}
+function follow(){const c=$('moves').querySelector('.now'),v=$('moves');if(!c)return
+  const y=c.offsetTop-v.offsetTop;if(y<v.scrollTop||y+c.offsetHeight>v.scrollTop+v.clientHeight-8)v.scrollTop=y-v.clientHeight/2}
+const watch=new ResizeObserver(follow);watch.observe($('moves'))
+const grow=new ResizeObserver(()=>{if(g.review&&st)panel()});grow.observe($('graph'))
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(g))}catch{}}
+
+// ---- управление: касание, перетаскивание, клавиатура ----
+const own=s=>{const p=squares()[s];return p&&(p<'a')===(g.side==='w')}
+const can=()=>!pend&&!g.review&&view===null&&mine()&&!busy&&$('promo').hidden
+board.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!can()||e.button)return
+  moved=false;const s=b.dataset.s
+  if(own(s)){const was=sel===s;sel=s;draw();const v=b.querySelector('svg');drag={s,was,v,x:e.clientX,y:e.clientY};b.style.zIndex=6;try{board.setPointerCapture(e.pointerId)}catch{}}})
+board.addEventListener('pointermove',e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y
+  if(!moved&&Math.hypot(x,y)<8)return;moved=true;drag.v.classList.add('drag');drag.v.style.transform=`translate(${x}px,${y}px) scale(1.25)`})
+const over=(x,y)=>{const r=board.getBoundingClientRect(),c=Math.floor((x-r.x)/r.width*8),q=Math.floor((y-r.y)/r.height*8);return c>=0&&c<8&&q>=0&&q<8?board.children[q*8+c].dataset.s:''}
+let handled=false
+board.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;cells[d.s].style.zIndex='';handled=true;setTimeout(()=>handled=false,50)
+  if(moved){const s=over(e.clientX,e.clientY);if(!s||!tryMove(d.s,s,false))draw();else if(!$('promo').hidden)draw()}
+  else if(d.was){sel='';draw()}})
+// Safari принимает два быстрых касания за «приблизить», поэтому касание доски превращаем в щелчок сами.
+board.addEventListener('touchend',e=>{if(!e.cancelable)return;e.preventDefault();if(!moved&&!e.touches.length)e.target.closest('button')?.click()},{passive:false})
+// Жест двумя пальцами не увеличивает страницу; если она уже увеличена, уменьшить её можно.
+const zoomed=()=>(window.visualViewport?.scale||1)>1.01
+document.addEventListener('gesturestart',e=>{if(!zoomed())e.preventDefault()},{passive:false})
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable&&!zoomed())e.preventDefault()},{passive:false})
+document.addEventListener('dblclick',e=>e.preventDefault())
+board.addEventListener('pointercancel',()=>{if(drag){cells[drag.s].style.zIndex='';drag=null;draw()}})
+board.addEventListener('click',e=>{if(handled){handled=false;return}
+  const b=e.target.closest('button');if(!b||!can())return;const s=b.dataset.s
+  if(sel&&tryMove(sel,s,true))return
+  sel=own(s)&&s!==sel?s:'';draw()})
+function go(n){if(!st||!$('promo').hidden)return
+  n=Math.max(0,Math.min(g.moves.length,n));const fwd=n===seen()+1;view=n===g.moves.length?null:n;sel='';tip='';slide=fwd;draw();if(g.show&&!busy&&!g.review)evaluate()}
+$('first').onclick=()=>go(0);$('prev').onclick=()=>go(seen()-1);$('next').onclick=()=>go(seen()+1);$('end').onclick=()=>go(1e9)
+$('moves').onclick=e=>{const b=e.target.closest('[data-n]');if(b)go(+b.dataset.n)}
+addEventListener('keydown',e=>{if(/SELECT|INPUT|TEXTAREA/.test(e.target.tagName))return;const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(seen()+d)}})
+const F='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w'
+const blank=()=>({fen:F,fens:[F],legal:[],check:false,result:'',san:[]})
+const reset=()=>{g.moves=[];g.id='';g.clk=null;setClock();g.review=false;tab='play';g.back=g.pl=null;sel='';tip='';view=null;$('promo').hidden=true;layout();st=blank();draw();sync()}
+$('new').onclick=$('fresh').onclick=reset
+// Вставленная партия не затирает вашу: она лежит в g.back и вернётся при выходе из разбора.
+$('review').onclick=()=>{if(g.clk)bank();tab='play';$('promo').hidden=true;sel='';g.review=!g.review
+  if(!g.review&&g.back){Object.assign(g,g.back);g.back=g.pl=null;layout()}
+  $('imp').hidden=!g.review||g.moves.length>0;sync()}
+$('graph').onclick=e=>{const b=$('graph').getBoundingClientRect(),n=g.moves.length;go(Math.round((e.clientX-b.x-4)/(b.width-8)*n))}
+$('paste').onclick=()=>{$('imp').hidden=!$('imp').hidden;$('bad').textContent='';if(!$('imp').hidden)$('pgn').focus()}
+$('from').onclick=()=>{const n=seen();g.moves=g.moves.slice(0,n);g.side=n%2?'b':'w';g.flip=false;g.review=false;g.back=g.pl=null;g.id='';setClock();layout();sync()}
+$('imp').onsubmit=async e=>{e.preventDefault()
+  let t=$('pgn').value;const tag=k=>(t.match(new RegExp('\\['+k+'\\s+"([^"]*)"'))||[])[1]||''
+  const pl=[tag('White'),tag('Black')]
+  if(tag('FEN'))return $('bad').textContent='Партии не с начальной позиции пока не поддерживаются.'
+  t=t.replace(/^\s*\[.*\]\s*$/gm,' ').replace(/\{[^}]*\}/g,' ').replace(/;.*$/gm,' ')
+  while(/\([^()]*\)/.test(t))t=t.replace(/\([^()]*\)/g,' ')
+  t=t.replace(/\$\d+/g,' ').replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/,' ').replace(/\d+\s*\.+(\s*…)?|…/g,' ').trim()
+  if(!t)return $('bad').textContent='Здесь нет ходов.'
+  const x=(await ask({go:'load',text:t})).x.split('\n'),m=x[0].trim()?x[0].trim().split(' '):[]
+  if(x[1])return $('bad').textContent=`Не понял ход ${Math.floor(m.length/2)+1}${m.length%2?'…':'.'} ${x[1].slice(0,12)}. Проверьте запись.`
+  $('bad').textContent='';$('pgn').value='';$('imp').hidden=true
+  if(!g.back)g.back=keep()
+  g.moves=m;g.id='';g.clk=null;g.flag=g.quit='';g.side='w';g.flip=false;g.review=true;g.pl=pl;layout();sync()}
+$('side').onchange=e=>{g.side=e.target.value;g.flip=false;reset()}
+$('level').onchange=e=>{g.level=+e.target.value;save()}
+$('book').onchange=e=>{g.book=+e.target.value;save()}
+$('undo').onclick=()=>{$('promo').hidden=true;sel='';since=0;if(st.result)g.id='' // законченная партия остаётся в истории
+  do g.moves.pop();while(g.moves.length&&(g.moves.length%2===0?'w':'b')!==g.side);setClock();sync()}
+// Сдаться: первое касание спрашивает, второе в течение 4 секунд подтверждает.
+let ask4=0
+function calm(){clearTimeout(ask4);ask4=0;$('quit').classList.remove('sure')}
+$('quit').onclick=()=>{
+  if(!ask4){$('quit').classList.add('sure');$('status').textContent='Сдаться? Нажмите флаг ещё раз';ask4=setTimeout(()=>{calm();draw()},4000);return}
+  calm();if(g.clk)bank();g.quit=g.side;st.result='resign';turn++;pend=busy=false;tab='play';view=null;sel='';tip='';$('promo').hidden=true;record();save();draw()}
+$('tc').onchange=e=>{g.tc=e.target.value;const f=g.flag,r=g.quit;g.clk=null;setClock();g.flag=f;g.quit=r;save();draw()}
+$('flip').onclick=()=>{g.flip=!g.flip;save();layout();draw()}
+$('show').onchange=e=>{g.show=e.target.checked;save();draw();if(g.show&&!busy&&!st.result)evaluate()}
+$('tip').onclick=async()=>{const t=turn;looks++;view=null;sel='';draw();$('tip').disabled=true;$('tip').classList.add('wait')
+  const r=await ask({go:'best',ms:1000});$('tip').classList.remove('wait');if(t!==turn)return;tip=r.move;draw()}
+$('copy').onclick=async()=>{const o=ending(),text=pgn({t:Date.now(),side:g.side,level:g.level,pl:g.pl,tc:g.clk?g.tc:'',res:o?o.won||'d':'',san:st.san})
+  let ok=true;try{await navigator.clipboard.writeText(text)}catch{ok=false}
+  $('status').textContent=ok?'Запись партии скопирована':'Не удалось скопировать';$('copy').classList.toggle('ok',ok);setTimeout(()=>{$('copy').classList.remove('ok');draw()},1500)}
+$('why').open=!matchMedia('(min-width:600px) and (orientation:landscape)').matches
+const start=d=>{try{const s=d?.moves?d:JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.moves)){g={...g,...s};$('pgn').value=g.text||'';delete g.text}}catch{}
+  layout();const keep=g.moves;g.moves=[];st=blank();draw();g.moves=keep;if(!ready)$('status').textContent='Загружаю движок…';sync()}
+try{navigator.storage?.persist?.()}catch{} // просим браузер не удалять партии
+const hot=window.claude?.hot
+hot?.snapshot?.(()=>{if(g.clk)bank();return{...g,text:$('pgn').value}})
+hot?.ready?hot.ready(start):start(hot?.data)
+}</script></body></html>

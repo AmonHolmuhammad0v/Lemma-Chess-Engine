@@ -1,0 +1,22 @@
+CXX ?= g++
+CXXFLAGS ?= -O3 -march=native -std=c++17 -Wall -Wextra
+LDFLAGS += -pthread
+HDR = $(wildcard src/*.h)
+LIB = src/board.cpp src/book.cpp src/eval.cpp src/search.cpp
+
+engine: $(LIB) src/main.cpp $(HDR)
+	$(CXX) $(CXXFLAGS) $(LIB) src/main.cpp -o $@ $(LDFLAGS)
+
+run_tests: $(LIB) tests/tests.cpp $(HDR)
+	$(CXX) $(CXXFLAGS) $(LIB) tests/tests.cpp -o $@ $(LDFLAGS)
+
+selfplay: $(LIB) tools/selfplay.cpp $(HDR)
+	$(CXX) $(CXXFLAGS) $(LIB) tools/selfplay.cpp -o $@ $(LDFLAGS)
+
+test: run_tests
+	./run_tests
+
+clean:
+	rm -f engine run_tests selfplay
+
+.PHONY: test clean

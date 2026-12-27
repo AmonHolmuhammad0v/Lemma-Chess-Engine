@@ -1,0 +1,305 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Lemma: бот на Lichess</title><link rel="icon" href="icon-192.png">
+<style>
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(font1.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(font2.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(font3.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(font4.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(font5.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(font6.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(font7.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(font8.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+body{font:18px/1.45 "Alegreya Sans",system-ui,sans-serif;background:#3d1022;color:#f6e9dc;max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 30px/1.2 Alegreya,Georgia,serif;margin:0 0 4px}h2{font:700 21px/1.2 Alegreya,Georgia,serif;margin:24px 0 6px}p{margin:8px 0}a{color:#f5c04a}
+button,select{font:500 18px/1.2 "Alegreya Sans",sans-serif;color:#f6e9dc;background:#55192f;border:1px solid #7a4457;border-radius:6px;min-height:46px;padding:8px 16px;margin:6px 6px 6px 0}
+button.main{background:#f5c04a;color:#2a0815;border-color:#f5c04a}button.sure{background:#d5303a;border-color:#d5303a;color:#fff}
+label{display:flex;align-items:center;gap:10px;min-height:46px}input{width:22px;height:22px;accent-color:#f5c04a}
+#state{font-weight:700}#board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:440px;margin:10px 0}#board>*{aspect-ratio:1;background:#f3dfc1}#board>.d{background:#b85c43}#board>.l{box-shadow:inset 0 0 0 4px #f5c04a}#board svg{display:block;width:100%;height:100%}
+#log{font-size:15px;color:#d3b3a9;white-space:pre-wrap;overflow-wrap:anywhere}#table{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="pb" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z" fill="#000" stroke-linecap="butt"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g></symbol><symbol id="pk" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></symbol><symbol id="pn" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#000000; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#000000; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#ececec; stroke:#ececec;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#ececec; stroke:#ececec;"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z " style="fill:#ececec; stroke:none;"/></g></symbol><symbol id="pp" viewBox="0 0 45 45"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></symbol><symbol id="pq" viewBox="0 0 45 45"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></symbol><symbol id="pr" viewBox="0 0 45 45"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g></symbol><symbol id="pB" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></symbol><symbol id="pK" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></symbol><symbol id="pN" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#ffffff; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#ffffff; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#000000; stroke:#000000;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#000000; stroke:#000000;"/></g></symbol><symbol id="pP" viewBox="0 0 45 45"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></symbol><symbol id="pQ" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></symbol><symbol id="pR" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></symbol></defs></svg>
+<h1>Lemma на Lichess</h1>
+<p id="state">Загружаю…</p>
+<section id="in" hidden>
+<p>Боту нужен <b>отдельный новый аккаунт</b> Lichess, на котором не сыграно ни одной партии. Свой обычный аккаунт не используйте.</p>
+<ol><li>Выйдите на lichess.org из своего аккаунта и создайте новый, например с именем Lemma в нике.</li><li>Вернитесь сюда и нажмите кнопку. Lichess спросит разрешение, пароль этой странице не виден.</li></ol>
+<button id="login" class="main">Войти через Lichess</button></section>
+<section id="up" hidden><p>Аккаунт <b id="who"></b> пока обычный. Его нужно превратить в бота. <b>Это навсегда:</b> играть с него самому больше не получится.</p><button id="upgrade" class="main">Превратить в бота</button></section>
+<section id="bot" hidden>
+<p>Вызвать бота: <a id="link" target="_blank" rel="noopener"></a> <button id="share">Скопировать ссылку</button></p>
+<label>Уровень <select id="level"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4" selected>5, полная сила</option></select></label>
+<label><input type="checkbox" id="rated"> Принимать партии на рейтинг</label>
+<button id="go" class="main">Начать принимать партии</button>
+<p>Бот играет, только пока эта страница открыта на экране. Не блокируйте iPad и не уходите в другую вкладку, иначе он проиграет по времени.</p>
+<div id="live" hidden><h2 id="vs"></h2><div id="board"></div><p id="clock"></p><p id="pace"></p></div>
+<div id="hunt"><h2>Сыграть с другим ботом</h2>
+<label>Рейтинг соперника около <select id="aim"><option>1400<option>1600<option>1800<option selected>2000<option>2200<option>2400<option>2600<option>2800</select></label>
+<label><input type="checkbox" id="series"> Играть подряд, до 10 партий</label>
+<button id="find">Найти бота и вызвать</button><p>Часы 5+3. На рейтинг или нет, решает галочка выше. Кнопка сама включает приём партий.</p></div>
+<h2>Сыгранные партии</h2><div id="table">Пока нет.</div><button id="copy" hidden>Скопировать список</button>
+</section>
+<section id="out" hidden><button id="logout">Выйти из аккаунта</button></section>
+<h2>Журнал</h2><div id="log"></div>
+<script>{
+const $=id=>document.getElementById(id),H='https://lichess.org',TOKEN='lemma-bot-token',GAMES='lemma-bot-games'
+const LEVELS=[{go:'weak',d:2,t:120,ms:150},{go:'weak',d:2,t:50,ms:150},{go:'weak',d:3,t:20,ms:150},{go:'best',ms:300,solo:1},{go:'best',ms:20000}] // как в index.src.html, но полная сила тратит время по часам
+const sleep=ms=>new Promise(f=>setTimeout(f,ms)),state=t=>$('state').textContent=t
+const lines=[];const log=t=>{lines.unshift(new Date().toLocaleTimeString('ru')+'  '+t);lines.length=Math.min(lines.length,60);$('log').textContent=lines.join('\n')}
+const show=(...ids)=>['in','up','bot','out'].forEach(i=>$(i).hidden=!ids.includes(i))
+let token=localStorage.getItem(TOKEN)||'',me=null
+
+// ---- движок: многопоточный, если есть общая память, иначе запасной из главной страницы ----
+const MT='mt/d4c86941365b/'
+const wait=new Map();let worker,job=0
+function start(src){return new Promise((ok,no)=>{const w=new Worker(src),late=setTimeout(()=>end('нет ответа'),20000)
+  const end=t=>{clearTimeout(late);w.terminate();no(Error(t))}
+  w.onerror=e=>end(e.message||'ошибка потока')
+  w.onmessage=e=>{const m=e.data;if(m.fail)return end(m.fail);if(m.ready){clearTimeout(late);w.onerror=e=>log('Ошибка движка: '+e.message);worker=w;return ok(m.ready)}
+    if(m.info)return;wait.get(m.id)?.(m);wait.delete(m.id)}})}
+async function engine(){
+  if(MT&&self.crossOriginIsolated)try{return await start(`${MT}run.js?n=${(navigator.hardwareConcurrency||1)<4?2:4}`)}catch(e){log('Потоки не запустились ('+e.message+'), беру обычный движок')}
+  const d=new DOMParser().parseFromString(await(await fetch('./')).text(),'text/html')
+  return start(URL.createObjectURL(new Blob([d.getElementById('engine').textContent,d.getElementById('driver').textContent],{type:'text/javascript'})))}
+const ask=q=>new Promise(f=>{const id=++job;wait.set(id,f);worker.postMessage({...q,id})})
+// Lichess может записать рокировку как «король бьёт ладью»; движку нужна запись e1g1
+const CASTLE={e1h1:'e1g1',e1a1:'e1c1',e8h8:'e8g8',e8a8:'e8c8'}
+async function position(list){const m=[...list];for(let i=0;i<5;i++){const s=(await ask({moves:m.join(' ')})).state.split('\n'),n=s[4].trim()?s[4].trim().split(' ').length:0
+    if(n===m.length)return{moves:m.join(' '),fen:s[0]};if(!CASTLE[m[n]])break;m[n]=CASTLE[m[n]]}
+  throw Error('непонятный ход '+list.join(' '))}
+
+// ---- Lichess ----
+async function call(path,method='GET',body,once){
+  for(let i=0;;i++){let r
+    try{r=await fetch(H+path,{method,body:body&&new URLSearchParams(body),headers:{Authorization:'Bearer '+token}})}
+    catch(e){if(i>=5)throw e;await sleep(700*(i+1));continue}
+    if(r.status===429&&!once){log('Lichess просит подождать минуту');await sleep(61000);continue}
+    if(r.status>=500&&i<5){await sleep(1000*(i+1));continue}
+    if(r.status===401){forget();throw Error('Вход больше не действует, войдите снова')}
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(j.error||'код '+r.status),{status:r.status});return j}}
+// Поток событий: по одному JSON в строке, раз в 7 секунд пустая строка. Молчание 20 секунд - связь пропала.
+async function listen(path,ctl,onmsg){
+  let quiet;const alive=()=>{ctl.heard=Date.now();clearTimeout(quiet);quiet=setTimeout(()=>ctl.abort(),20000)}
+  try{alive()
+    const r=await fetch(H+path,{headers:{Authorization:'Bearer '+token},signal:ctl.signal})
+    if(r.status===401)forget()
+    if(!r.ok)throw Object.assign(Error('код '+r.status),{status:r.status})
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf=''
+    for(;;){const{done,value}=await rd.read();if(done)return;alive();buf+=dec.decode(value,{stream:true})
+      const p=buf.split('\n');buf=p.pop();for(const x of p)if(x.trim())onmsg(JSON.parse(x))}
+  }finally{clearTimeout(quiet)}}
+
+// ---- вход (OAuth PKCE, пароль и секретов приложения нет) ----
+const HERE=location.origin+location.pathname,CLIENT='lemma-chess-bot'
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+$('login').onclick=async()=>{const v=b64(crypto.getRandomValues(new Uint8Array(48))),s=b64(crypto.getRandomValues(new Uint8Array(16)))
+  sessionStorage.v=v;sessionStorage.s=s
+  location.href=H+'/oauth?'+new URLSearchParams({response_type:'code',client_id:CLIENT,redirect_uri:HERE,scope:'bot:play',state:s,code_challenge_method:'S256',code_challenge:b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))})}
+async function back(){const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return
+  history.replaceState(null,'',HERE);const{v,s}=sessionStorage;delete sessionStorage.v;delete sessionStorage.s
+  if(q.has('error'))return log('Вход отменён')
+  if(!s||q.get('state')!==s)return log('Вход не подтверждён, попробуйте ещё раз')
+  const r=await fetch(H+'/api/token',{method:'POST',body:new URLSearchParams({grant_type:'authorization_code',code:q.get('code'),code_verifier:v,redirect_uri:HERE,client_id:CLIENT})}),j=await r.json().catch(()=>({}))
+  if(!j.access_token)return log('Lichess не выдал доступ: '+(j.error_description||j.error||r.status))
+  token=j.access_token;localStorage.setItem(TOKEN,token)}
+function forget(){token='';me=null;on=false;events?.abort();localStorage.removeItem(TOKEN);show('in');state('Войдите, чтобы запустить бота')}
+$('logout').onclick=async()=>{if(games.size)return log('Сначала нужно доиграть партию');try{await call('/api/token','DELETE')}catch{}if(token)forget()}
+let armed=0
+$('upgrade').onclick=async e=>{const b=e.target;if(!armed){armed=1;b.className='sure';b.textContent='Точно? Отменить будет нельзя';setTimeout(()=>{armed=0;b.className='main';b.textContent='Превратить в бота'},5000);return}
+  try{await call('/api/bot/account/upgrade','POST');log('Аккаунт стал ботом');await account()}catch(e){log('Не получилось: '+e.message)}}
+async function account(){me=await call('/api/account')
+  if(me.title==='BOT'){show('bot','out');state(`Готов, аккаунт ${me.username}`);const u=`${H}/?user=${encodeURIComponent(me.username)}#friend`;$('link').href=u;$('link').textContent=me.username;list();return}
+  const played=me.count?.all||0;$('who').textContent=me.username;show(played?'out':'up','out')
+  state(played?`На аккаунте ${me.username} уже есть партии (${played}). Lichess не разрешит сделать его ботом. Выйдите и войдите в новый аккаунт.`:'Остался один шаг')}
+
+// ---- партии ----
+let on=false,events=null,pending=0;const games=new Map()
+// Запасной путь: Safari может придерживать короткие сообщения потока. Если молчание дольше 9 секунд
+// (Lichess шлёт пустую строку каждые 7), ход соперника узнаём обычным запросом раз в 2 секунды.
+const silent=ctl=>ctl?.heard&&Date.now()-ctl.heard>9000
+let polling=false,rest=0
+const size=s=>s.moves?s.moves.split(' ').length:0
+async function poll(){
+  if(polling||!token||Date.now()<rest)return
+  const g=[...games.values()].find(g=>{if(!g.state||g.over||g.busy)return false;if(!g.slow&&silent(g.ctl)){g.slow=true;log('Связь с задержкой, проверяю ходы запросами')}
+    return g.slow&&(size(g.state)%2?'b':'w')!==g.color})
+  if(!g&&!(sent&&silent(events)))return
+  polling=true
+  try{const now=(await call('/api/account/playing?nb=9','GET',undefined,true)).nowPlaying
+    if(sent&&now.some(x=>x.gameId===sent.id))onevent({type:'gameStart',game:{gameId:sent.id}})
+    if(g&&!g.over){const x=now.find(x=>x.gameId===g.id),s=g.state
+      if(!x)g.ctl.abort() // партия кончилась: поток откроется заново и пришлёт итог
+      else if(x.isMyTurn&&x.lastMove&&!g.busy&&(size(s)%2?'b':'w')!==g.color)
+        update(g,{...s,moves:(s.moves+' '+x.lastMove).trim(),...(x.secondsLeft?{[g.color==='w'?'wtime':'btime']:x.secondsLeft*1000}:{})})}
+  }catch(e){if(e.status===429)rest=Date.now()+61000}
+  finally{polling=false}}
+setInterval(poll,2000)
+function verdict(c){ // причина отказа или пустая строка
+  const t=c.timeControl
+  if(!on||hunting||games.size||Date.now()-pending<15000)return'later'
+  if(c.variant.key!=='standard')return'standard'
+  if(t.type!=='clock')return'timeControl'
+  if(t.limit+40*t.increment<120)return'tooFast'
+  if(t.limit>1800||t.increment>30)return'tooSlow'
+  return c.rated&&!$('rated').checked?'casual':''}
+const REASON={later:'бот занят',standard:'не обычные шахматы',timeControl:'партия без часов',tooFast:'слишком быстро',tooSlow:'слишком долго',casual:'партия на рейтинг'}
+async function onevent(m){
+  if(m.type==='challengeDeclined'&&sent?.id===m.challenge.id)sent.done('отказ')
+  if(m.type==='gameStart'){pending=0;if(sent&&sent.id===(m.game.gameId||m.game.id))sent.done('');play(m.game.gameId||m.game.id)}
+  if(m.type==='challenge'){const c=m.challenge;if(c.challenger?.id===me.id||c.direction==='out')return
+    const no=verdict(c),name=c.challenger?.name||'Аноним'
+    if(!no)pending=Date.now()
+    try{await call(`/api/challenge/${c.id}/${no?'decline':'accept'}`,'POST',no?{reason:no}:undefined);log(no?`${name}: отказ, ${REASON[no]}`:`${name}: вызов принят`)}
+    catch(e){if(!no)pending=0;log(`${name}: вызов уже недействителен`)}}}
+// ---- поиск соперника среди ботов ----
+let hunting=false,sent=null,series=0
+async function hunt(){
+  if(hunting||games.size||!me)return
+  if(!on)$('go').onclick()
+  hunting=true;$('find').disabled=true;state('Ищу бота…')
+  try{
+    const all=(await(await fetch(H+'/api/bot/online?nb=300')).text()).split('\n').filter(x=>x.trim()).map(x=>JSON.parse(x)),aim=+$('aim').value
+    // соперник с устоявшимся рейтингом в блице; среди близких порядок случайный, чтобы не вызывать одного и того же
+    const near=all.filter(u=>u.id!==me.id&&!u.disabled&&!u.tosViolation&&u.perfs?.blitz?.games>=30&&!u.perfs.blitz.prov&&Math.abs(u.perfs.blitz.rating-aim)<=150)
+    near.sort(()=>Math.random()-.5)
+    if(!near.length){series=0;return log(`Сейчас в сети нет ботов с рейтингом около ${aim}`)}
+    for(const u of near.slice(0,6)){
+      if(!on||games.size)return
+      const who=`${u.username} (${u.perfs.blitz.rating})`;let c
+      try{c=await call('/api/challenge/'+encodeURIComponent(u.username),'POST',{'clock.limit':300,'clock.increment':3,rated:$('rated').checked,color:'random',variant:'standard'},true)}
+      catch(e){if(e.status===429){series=0;return log('Lichess просит не вызывать так часто, попробуйте позже')}log(`${who}: ${e.message}`);await sleep(3000);continue}
+      const id=c.id||c.challenge?.id;log(`${who}: вызов отправлен`)
+      const no=games.has(id)?'':await new Promise(f=>{const t=setTimeout(()=>f('не ответил'),22000);sent={id,done:x=>{clearTimeout(t);f(x)}}});sent=null
+      if(!no)return
+      log(`${who}: ${no}`);if(no!=='отказ')await call(`/api/challenge/${id}/cancel`,'POST').catch(()=>{})
+      await sleep(3000)}
+    series=0;log('Никто не согласился. Попробуйте ещё раз или другой рейтинг')
+  }catch(e){series=0;log('Поиск не удался: '+e.message)}
+  finally{hunting=false;sent=null;$('find').disabled=games.size>0;if(me)waiting()}}
+$('find').onclick=()=>{series=$('series').checked?9:0;hunt()}
+async function receive(){let pause=1000
+  while(on){events=new AbortController();const t=Date.now()
+    try{await listen('/api/stream/event',events,onevent)}catch(e){if(on&&e.status)log('Связь с Lichess: '+e.message);if(e.status===429)pause=61000}
+    if(!on)return;pause=Date.now()-t>30000?1000:Math.min(pause*2,61000);state('Связь пропала, подключаюсь снова…');await sleep(pause);if(on)waiting()}}
+const waiting=()=>state(hunting&&!games.size?'Ищу бота…':!on?`Остановлен, аккаунт ${me?.username}`:games.size?'Идёт партия':'Жду вызовов')
+$('go').onclick=()=>{on=!on;$('go').textContent=on?'Больше не принимать':'Начать принимать партии';$('go').className=on?'':'main';waiting()
+  if(on){awake();receive()}else events?.abort()}
+async function play(id){
+  if(games.has(id))return
+  const L=LEVELS[+$('level').value],g={id,level:+$('level').value+1,L,busy:false,over:false};games.set(id,g);$('find').disabled=true;waiting();log('Партия началась: '+H+'/'+id)
+  while(!g.over){g.ctl=new AbortController()
+    try{await listen('/api/bot/game/stream/'+id,g.ctl,m=>{
+      if(m.type==='gameFull'){g.full=m;g.color=m.white.id===me.id?'w':'b';update(g,m.state,L)}
+      else if(m.type==='gameState')update(g,m,L)
+      else if(m.type==='opponentGone'){clearTimeout(g.gone);if(m.gone)g.gone=setTimeout(()=>call(`/api/bot/game/${id}/claim-victory`,'POST').catch(()=>{}),(m.claimWinInSeconds||0)*1000+500)}})}
+    catch(e){if(e.status===404){log('Партия '+id+' не найдена');break}if(e.status===429)await sleep(61000)}
+    if(!token)break;if(!g.over)await sleep(1500)}
+  clearTimeout(g.gone);games.delete(id);if(!games.size){$('live').hidden=true;$('find').disabled=false}if(me)waiting()
+  if(series>0&&on&&$('series').checked){series--;await sleep(10000);hunt()}}
+function update(g,s,L=g.L){
+  if(!['created','started'].includes(s.status)){if(g.over)return;g.state=s;g.over=true;g.ctl.abort();return finish(g)}
+  if(g.state&&size(s)<size(g.state))return // запоздавшее старое сообщение
+  if(!g.state||size(s)>size(g.state))g.at=Date.now()
+  g.state=s
+  think(g,L).catch(e=>log('Ошибка в партии: '+e.message))}
+async function think(g,L){
+  const s=g.state,list=s.moves?s.moves.split(' '):[],mine=(list.length%2?'b':'w')===g.color
+  const p=await position(list);if(g.state===s)draw(g,p,list.at(-1))
+  if(!mine||g.busy||g.over||g.state!==s)return
+  g.busy=true
+  try{const left=g.color==='w'?s.wtime:s.btime,inc=g.color==='w'?s.winc:s.binc
+    // Минута лежит в запасе: если страницу закроют на время, бот не проиграет сразу. При 5+3 в начале около 11 с на ход.
+    const ms=Math.min(L.ms,Math.max(50,(left-6e4)/25+inc*.6-300,left/40+inc*.5-300))
+    const t0=Date.now(),r=await ask({...L,ms,moves:p.moves,style:0,seed:Math.random()*2**32>>>0})
+    if(g.over)return
+    const t1=Date.now()
+    try{await call(`/api/bot/game/${g.id}/move/${r.move}`,'POST')
+      const sec=t=>(t/1000).toFixed(1).replace('.',',');$('pace').textContent=`Ход ${list.length/2+1|0}: думала ${sec(t1-t0)} с, отправка ${sec(Date.now()-t1)} с`+(g.slow?', связь с задержкой':'')
+      if(t1-t0>ms+3000)log(`Долго думала: ${sec(t1-t0)} с вместо ${sec(ms)}`)
+      if(!g.over&&size(g.state)<=list.length){g.state={...g.state,moves:[...list,r.move].join(' ')};g.at=Date.now();const n=g.state;position([...list,r.move]).then(p=>{if(g.state===n)draw(g,p,r.move)})}
+    }catch(e){if(!g.over){log('Ход не принят: '+e.message);g.ctl.abort()}} // поток откроется снова и пришлёт позицию
+  }finally{g.busy=false}
+  if(g.state!==s)think(g,L).catch(e=>log('Ошибка в партии: '+e.message))}
+const other=g=>g.color==='w'?g.full.black:g.full.white,named=p=>p.name?`${p.title?p.title+' ':''}${p.name}${p.rating?` (${p.rating}${p.provisional?'?':''})`:''}`:'Аноним'
+function draw(g,p,last){$('live').hidden=false;$('vs').textContent=`${named(other(g))}, у бота ${g.color==='w'?'белые':'чёрные'}`
+  const cells=[];p.fen.split(' ')[0].split('/').forEach((r,y)=>{let x=0;for(const c of r)if(+c)for(let i=0;i<+c;i++)cells.push([x++,y,'']);else cells.push([x++,y,c])})
+  if(g.color==='b')cells.reverse()
+  $('board').innerHTML=cells.map(([x,y,c])=>{const q='abcdefgh'[x]+(8-y);return`<div class="${(x+y)%2?'d ':''}${last&&(last.slice(0,2)===q||last.slice(2,4)===q)?'l':''}">${c?`<svg viewBox="0 0 45 45"><use href="#p${c}"/></svg>`:''}</div>`}).join('')}
+setInterval(()=>{const g=[...games.values()].at(-1);if(!g?.state||g.over)return;const s=g.state,n=s.moves?s.moves.split(' ').length:0,run=n>1?Date.now()-g.at:0
+  const f=(t,c)=>{t=Math.max(0,t-((n%2?'b':'w')===c?run:0))/1000|0;return`${t/60|0}:${String(t%60).padStart(2,0)}`};$('clock').textContent=`Белые ${f(s.wtime,'w')}, чёрные ${f(s.btime,'b')}`},500)
+const read=()=>{try{return JSON.parse(localStorage.getItem(GAMES))||[]}catch{return[]}}
+function finish(g){const s=g.state,p=other(g);if(s.status==='aborted')return log('Партия отменена')
+  const res=!s.winner?'ничья':s.winner[0]===g.color?'победа':'поражение',c=g.full.clock
+  const all=read();if(!all.some(x=>x.id===g.id)){all.unshift({id:g.id,t:g.full.createdAt,who:p.name||'Аноним',title:p.title||'',rating:p.rating||0,prov:!!p.provisional,rated:g.full.rated,level:g.level,color:g.color,res,end:s.status,hid:Math.round((g.hid||0)/1000),tc:c?`${c.initial/60000}+${c.increment/1000}`:''});localStorage.setItem(GAMES,JSON.stringify(all.slice(0,1000)))}
+  log(`Партия окончена: ${res}, ${named(p)}`);list()}
+const row=x=>`${new Date(x.t).toLocaleDateString('ru')}  ${x.res}, ${x.title?x.title+' ':''}${x.who}${x.rating?` (${x.rating}${x.prov?'?':''})`:''}, уровень ${x.level}, ${x.color==='w'?'белыми':'чёрными'}, ${x.tc}${x.rated?', на рейтинг':''}, ${x.end}${x.hid?`, страница была скрыта ${x.hid} с`:''}, ${H}/${x.id}`
+function list(){const a=read(),n=r=>a.filter(x=>x.res===r).length;$('copy').hidden=!a.length;if(a.length)$('table').textContent=`Побед ${n('победа')}, ничьих ${n('ничья')}, поражений ${n('поражение')}\n`+a.slice(0,10).map(row).join('\n')}
+const clip=async(t,b)=>{const old=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Скопировано'}catch{b.textContent='Не удалось'}setTimeout(()=>b.textContent=old,1500)}
+$('copy').onclick=e=>clip(read().map(row).join('\n'),e.target);$('share').onclick=e=>clip($('link').href,e.target)
+
+// ---- экран не должен гаснуть ----
+let lock=null
+async function awake(){try{if(on&&document.visibilityState==='visible'&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch{log('Экран может погаснуть: отключите автоблокировку в настройках iPad')}}
+let gone=0
+document.addEventListener('visibilitychange',()=>{if(gone&&!document.hidden){for(const g of games.values())g.hid=(g.hid||0)+Date.now()-gone;gone=0}if(document.hidden){gone=Date.now();if(games.size)log('Страница скрыта, часы бота идут!')}else{awake();if(on)events?.abort();for(const g of games.values())g.ctl?.abort()}})
+addEventListener('beforeunload',e=>{if(games.size)e.preventDefault()})
+
+;(async()=>{try{await back();const n=await engine();log(`Движок готов, потоков: ${n}`)
+  if(!token){show('in');return state('Войдите, чтобы запустить бота')}
+  await account()}catch(e){state('Ошибка: '+e.message);if(token)show('out')}})()
+}</script></body></html>

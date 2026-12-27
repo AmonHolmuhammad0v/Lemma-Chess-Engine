@@ -1,0 +1,30 @@
+date,opponent,type,rating,provisional,level,lemma_color,clock,rated,result,end,game,where
+2026-12-27,kopyto_dev,bot,1871,0,5,white,5+3,0,win,mate,Xf5g98Rq,ipad
+2026-12-27,author,human,944,1,5,black,5+3,0,win,resign,,ipad
+2026-12-27,KirinChessBot,bot,2379,0,5,black,5+3,1,draw,draw,LySZyxUU,ipad
+2026-12-27,chmod-bot,bot,2289,0,5,white,5+3,1,loss,mate,8dD2fb1N,ipad
+2026-12-27,less_than_one,bot,2342,0,5,white,5+3,1,loss,mate,Rk5wHWHM,ipad
+2026-12-27,chmod-bot,bot,2300,0,5,white,5+3,1,loss,mate,YN3zqeKA,ipad
+2026-12-27,AggressiveStockfish,bot,2479,0,5,black,5+3,1,loss,mate,9mU4L3z6,ipad
+2026-12-27,AconcaguaBot,bot,2261,0,5,white,5+3,1,loss,mate,26sahDZx,ipad
+2026-12-27,AconcaguaBot,bot,2263,0,5,white,5+3,0,loss,mate,5DaKeXOJ,server
+2026-12-27,AconcaguaBot,bot,2263,0,5,white,5+3,1,draw,draw,Ym6ThYuw,server
+2026-12-27,Casanchess-NNUE,bot,2501,0,5,black,5+3,1,loss,mate,TphHP8Ce,server
+2026-12-27,less_than_one,bot,2316,0,5,black,5+3,1,loss,mate,HDD0aqM2,server
+2026-12-27,likeawizard-bot,bot,2297,0,5,white,5+3,1,draw,draw,Al0TYQLb,server
+2026-12-27,prokopakop,bot,2388,0,5,white,5+3,1,loss,mate,O6Snejod,server
+2026-12-27,Blobfish-Bot,bot,2281,0,5,white,5+3,1,loss,mate,lMpJt5Wq,server
+2026-12-27,EpimetheusBot,bot,2301,0,5,white,5+3,1,draw,draw,djqwSKns,server
+2026-12-27,Lynx_BOT,bot,2521,0,5,white,5+3,1,loss,mate,iRlzlAMa,server
+2026-12-27,RadianceEngine,bot,2494,0,5,white,5+3,1,loss,mate,9dIhxT1z,server
+2026-12-27,SharpRustic,bot,2506,0,5,white,5+3,1,loss,mate,DZMCUE3W,server
+2026-12-27,PlayMarius,bot,1919,0,5,black,5+3,1,win,resign,w7vyuOzV,server Lemma 1.4
+2026-12-27,maello_bot,bot,1868,0,5,white,5+3,1,win,mate,PM0VB1ep,server Lemma 1.4
+2026-12-27,thunfisch-bot,bot,2121,0,5,white,5+3,1,win,mate,NtmsNKmS,server Lemma 1.4
+2026-12-27,DeMen100ns-bot,bot,1977,0,5,white,5+3,1,win,mate,8r7nsMul,server Lemma 1.4
+2026-12-27,Hyperopic,bot,1907,0,5,black,5+3,1,win,mate,fiGkmNCG,server Lemma 1.4
+2026-12-27,kopyto_dev,bot,1870,0,5,black,5+3,1,win,mate,u3x3FpEU,server Lemma 1.4
+2026-12-27,halcyonbot,bot,1990,0,5,white,5+3,1,win,mate,HyoAyR20,server Lemma 1.4
+2026-12-27,TroutBot,bot,2049,0,5,white,5+3,1,win,mate,lcUw9y2s,server Lemma 1.4
+2026-12-27,simpleEval,bot,1947,0,5,black,5+3,1,win,mate,fCR7Hz6G,server Lemma 1.4
+2026-12-27,NibbleKnight,bot,2113,0,5,black,5+3,1,draw,draw,CnGS8Bh7,server Lemma 1.4
