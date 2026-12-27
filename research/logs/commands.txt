@@ -1,0 +1,64 @@
+2026-12-23T09:49 """Матч двух UCI-движков: ./tools/match.py НОВЫЙ СТАРЫЙ [--games 200] [--movetime 0.05]
+2026-12-23T09:50 ./tools/match.py ./engine ./engine_old --games 1000
+2026-12-23T09:50 time timeout 280 python3 tools/match.py ./engine /usr/games/stockfish --old-elo $e --games 24 --movetime 0.03 --jobs 4
+2026-12-23T09:50 time timeout 400 python3 tools/match.py ./engine /usr/games/stockfish --old-elo 2100 --games 160 --movetime 0.03 --jobs 4 --seed 7
+2026-12-23T17:09 time timeout 500 python3 tools/match.py ./engine ./engine_base --games 320 --movetime 0.03 --jobs 4 --seed 11
+2026-12-23T17:09 time timeout 580 python3 tools/match.py ./engine ./engine_base --games 320 --movetime 0.03 --jobs 4 --seed 11
+2026-12-23T17:15 time ./selfplay data/selfplay.csv 5000 5000 4
+2026-12-23T17:16 ./tools/tune.py data/selfplay.csv --set all --write   # записать веса в eval.cpp
+2026-12-23T17:18 OPENBLAS_NUM_THREADS=3 ./tools/tune.py data/selfplay.csv --set $v --write
+2026-12-23T17:18 do ./tools/match.py ./engine_$v ./engine_mob --games 400 --movetime 0.03 --jobs 2 --seed 21 > $S/m_$v.log 2>&1 & done
+2026-12-23T17:25 ./tools/tune.py data/selfplay.csv --set all --write
+2026-12-23T17:26 ./selfplay data/selfplay.csv 5000 5000    # партий, узлов на ход
+2026-12-23T17:26 ./tools/tune.py data/selfplay.csv --set all --write
+2026-12-23T17:26 OPENBLAS_NUM_THREADS=3 ./tools/tune.py data/selfplay.csv --set all --write
+2026-12-23T18:43 ./tools/match.py ./engine_$1 ./engine_$2 --games 400 --movetime 0.03 --jobs 2 --seed 31 > $S/m2_$1.log 2>&1 & done
+2026-12-23T18:53 do ./tools/match.py ./engine_new ./engine_$v --games 400 --movetime 0.03 --jobs 2 --seed 41 > $S/m3_$v.log 2>&1 & done
+2026-12-23T19:04 time ./tools/match.py ./engine /usr/games/stockfish --old-elo 2400 --games 160 --movetime 0.03 --jobs 4 --seed 7
+2026-12-23T19:19 ./tools/gauntlet.py ./engine результаты.jsonl [--games 80] [--base 10] [--inc 0.1] [--jobs 3]
+2026-12-23T19:19 time timeout 110 ./tools/gauntlet.py ./engine $S/smoke.jsonl --games 4 --base 1 --inc 0.02 --jobs 3
+2026-12-23T19:20 ./tools/gauntlet.py /tmp/claude-0/s/221684349262/scratchpad/engine_t data/gauntlet.jsonl --games 80 --base 10 --inc 0.1 --jobs 3
+2026-12-23T20:05 ./selfplay data/new.csv 5000 5000  # данные (раздел 4.2)
+2026-12-23T20:05 ./tools/gauntlet.py ./engine out.jsonl --games 80   # турнир (4.5)</pre>
+2026-12-23T20:05 ./tools/match.py НОВЫЙ СТАРЫЙ --games 400 --movetime 0.03   # матч (4.4)
+2026-12-23T20:05 ./tools/tune.py data/selfplay.csv --set all --write # подбор (4.3)
+2026-12-23T20:19 ./tools/tune.py data/selfplay.csv --set all --write >/dev/null
+2026-12-23T20:19 time ./selfplay data/selfplay2.csv 6000 5000 4 2
+2026-12-23T20:24 ./tools/tune.py data/selfplay2.csv --set all --write > $S/t_all.log
+2026-12-23T20:24 do ./tools/match.py ./engine_$v ./engine_nopass --games 400 --movetime 0.03 --jobs 2 --seed 51 > /tmp/claude-0/s/221684349262/scratchpad/m4_$v.log 2>&1 & done
+2026-12-24T06:35 nohup ./selfplay data/selfplay3.csv 6000 5000 4 3 > $S/sp3.log 2>&1 &
+2026-12-24T06:36 ./tools/tune.py data/selfplay3.csv --set king --write > $S/t_king.log
+2026-12-24T06:36 do ./tools/match.py ./engine_$v ./engine_noking --games 400 --movetime 0.03 --jobs 2 --seed 61 > /tmp/claude-0/s/221684349262/scratchpad/m5_$v.log 2>&1 & done
+2026-12-24T06:52 ./tools/match.py ./engine_king2 ./engine_noking --games 1000 --movetime 0.03 --jobs 4 --seed 71 > /tmp/claude-0/s/221684349262/scratchpad/m6.log 2>&1
+2026-12-24T07:09 ./tools/tune.py data/selfplay3.csv --set king --write >/dev/null
+2026-12-24T07:57 do ./tools/match.py ./engine_$v ./engine_nosee --games 400 --movetime 0.03 --jobs 2 --seed 81 > /tmp/claude-0/s/221684349262/scratchpad/m7_$v.log 2>&1 & done
+2026-12-24T08:50 ./tools/tune.py data/selfplay3.csv --set king --write >/dev/null
+2026-12-24T08:50 ./tools/tune.py data/selfplay4.csv --set pawns --write
+2026-12-24T08:50 time ./selfplay data/selfplay4.csv 6000 5000 4 4
+2026-12-24T08:57 ./tools/match.py ./engine_pawns ./engine_nopawns --games 1000 --movetime 0.03 --jobs 4 --seed 91 > /tmp/claude-0/s/221684349262/scratchpad/m8.log 2>&1
+2026-12-24T09:18 ./tools/tune.py data/selfplay3.csv --set king --write >/dev/null
+2026-12-24T09:18 time ./tools/tune.py data/selfplay.csv data/selfplay2.csv data/selfplay3.csv data/selfplay4.csv --set all --write
+2026-12-24T09:20 ./tools/match.py ./engine_final ./engine_prev --games 1000 --movetime 0.03 --jobs 4 --seed 101 > /tmp/claude-0/s/221684349262/scratchpad/m9.log 2>&1
+2026-12-24T09:20 nohup ./tools/match.py ./engine_final ./engine_prev --games 2 --movetime 0.03 --jobs 1 2>&1
+2026-12-24T09:31 exec ./tools/gauntlet.py ./engine_v1 data/gauntlet2.jsonl --games 80
+2026-12-24T10:36 ./tools/gauntlet.py ./engine out.jsonl --games 80   # турнир (4.5)'''))
+2026-12-25T13:07 time python3 tools/gauntlet.py ./engine $S/smoke.jsonl --games 2 --base 2 --inc 0.02 --book book/openings.txt --only Stockfish-2800,Fruit-2.1
+2026-12-25T13:08 python3 -B tools/gauntlet.py ./engine data/gauntlet3.jsonl --games 40 --base 20 --inc 0.2 --jobs 3 --seed 300 --book book/openings.txt --only Stockfish-2400,Stockfish-2600,Stockfish-2800,Fruit-2.1,Glaurung-2.2
+2026-12-25T15:10 python3 -B tools/gauntlet.py /tmp/claude-0/s/221684349262/scratchpad/engine_v11 data/gauntlet4.jsonl --games 40 --base 20 --inc 0.2 --jobs 3 --seed 300 --book book/openings.txt --only Stockfish-2800,Fruit-2.1,Glaurung-2.2
+2026-12-25T15:51 python3 -B /home/user/chess-engine/tools/match.py ./engine_v11 ./engine_v1 --games 240 --movetime 0.25 --jobs 3 --seed 777
+2026-12-25T17:05 time timeout 500 python3 -B tools/tune.py data/selfplay{,2,3,4}.csv --set threats --write
+2026-12-25T17:07 python3 -B /home/user/chess-engine/tools/match.py ./engine_v12a ./engine_v11 --games 600 --movetime 0.03 --jobs 3 --seed 601
+2026-12-25T17:18 python3 -B tools/gauntlet.py $S/engine_v$v $S/ev/ext_$v.jsonl --games $n --base 8 --inc 0.08 --jobs 3 --seed 901 --only Fruit-2.1,Glaurung-2.2 > $S/ev/ext_$v.log
+2026-12-26T06:47 python3 -B tools/match.py $S/engine_v13a $S/engine_v12 --games 1000 --movetime 0.03 --seed 1301
+2026-12-26T06:47 python3 -B tools/match.py $S/engine_v13a $S/engine_v12 --games 1000 --movetime 0.03 --seed 1301
+2026-12-26T06:47 time python3 -B tools/match.py $S/engine_v13a $S/engine_v12 --games 12 --movetime 0.03 --seed 7
+2026-12-26T13:21 python3 -B tools/match.py $S/engine_smp2 $S/engine_smp1 --games 400 --movetime 0.1 --jobs 2 --seed 1401
+2026-12-26T13:21 python3 -B tools/match.py $S/engine_smp4 $S/engine_smp1 --games 300 --movetime 0.1 --jobs 1 --seed 1402
+2026-12-26T18:43 head -4 tools/web_match.js
+2026-12-26T18:43 s#^// Матч в браузере.*#// Матч в браузере: 4 потока против 1, парные случайные дебюты. Нужен playwright и собранный web/site.\n//   node tools/web_match.js ПАРТИЙ МС_НА_ХОД#" $S/bm.js > tools/web_match.js
+2026-12-26T19:35 ed('/tmp/claude-0/s/221684349262/scratchpad/pack.sh',("if 'tools/joint.py' not in F:F.append('tools/joint.py')\n","for x in('tools/joint.py','tools/web_match.js','web/bot.src.html'):\n    if x not in F:F.append(x)\n"))
+2026-12-27T10:41 nohup python3 tools/match.py ./engine ./engine --games 800 --movetime 0.05 --jobs 4 --startpos --new-opt OwnBook=true,BookStyle=solid --old-opt OwnBook=true --pgn $S/solid.txt > $S/solid.log 2>&1 & sleep 1
+2026-12-27T11:08 nohup python3 tools/tune.py data/selfplay.csv data/selfplay2.csv data/selfplay3.csv data/selfplay4.csv data/selfplay5.csv --set shape --write > $S/shape.log 2>&1 & P=$!
+2026-12-27T11:09 nohup python3 tools/match.py $S/engine_shape $S/engine_v13b --games 600 --movetime 0.1 --jobs 4 --seed 29 --pgn $S/shape.txt > $S/shapem.log 2>&1 &
+2026-12-27T16:28 time python3 tools/tune.py data/selfplay*.csv --set danger --write 2>&1
+2026-12-27T16:30 nohup python3 tools/match.py $S/king/enew $S/king/e14 --games 800 --movetime 0.1 --pgn $S/king/match.txt > $S/king/match.log 2>&1 & echo $! > /tmp/claude-0/s/221684349262/scratchpad/king/pid

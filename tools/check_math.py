@@ -396,6 +396,16 @@ check("метод Холма: ошибка не больше 5%", ((od < 5) & st
 dd1 = rng.normal(10, 10, 2000000)
 check("завышение отбором (50): 16.9% и 24.9", abs((dd1 > 19.6).mean() - .169) < .002 and abs(dd1[dd1 > 19.6].mean() - 24.9) < .1)
 
+# Утверждения 44-46: формы подвижности
+nn = np.arange(28.)
+check("утверждение 44: 0 <= n - (1-exp(-bn))/b <= b n^2/2", all((0 <= (d := nn - (1 - np.exp(-b * nn)) / b) + 1e-12).all() and (d <= b * nn ** 2 / 2 + 1e-12).all() for b in (.01, .1, .4, 2)))
+check("утверждение 44: (n^a - 1)/a -> ln n", np.allclose((nn[1:] ** 1e-7 - 1) / 1e-7, np.log(nn[1:]), atol=1e-5))
+loss1 = lambda w, a: math.log1p(math.exp(-w * 4 ** a))
+check("утверждение 45: 4.018 < 5.007", round(loss1(-1, 1), 3) == round(loss1(-4, 0), 3) == 4.018 and round(loss1(-2.5, .5), 3) == 5.007)
+TT = lambda g, l, m, h: (g(m) - g(l)) / (m - l) - (g(h) - g(m)) / (h - m)
+check("утверждение 46: T", round(TT(np.sqrt, 1, 4, 7), 4) == .1181 and abs(TT(lambda n: 3 * n + 5, 1, 4, 7)) < 1e-12
+      and all(TT(g, *q) > 0 for g in (np.sqrt, np.log1p, lambda n: 1 - np.exp(-.1 * n)) for q in ((1, 4, 7), (0, 4, 9), (0, 5, 13), (2, 8, 20))))
+
 # Числовые примеры из документа
 elo = lambda x: 400 * math.log10(x / (1 - x))
 check("матч +176 =111 -113: 55 Эло", round(elo((176 + 111 / 2) / 400)) == 55)
