@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Главная ошибка в каждом проигрыше турнира: ./tools/losses.py итог.json (читает data/gauntlet3.jsonl)."""
 import json,chess,chess.engine,math,sys
 from concurrent.futures import ThreadPoolExecutor

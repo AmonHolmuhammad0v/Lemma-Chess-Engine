@@ -1,3 +1,6 @@
+// Lemma, шахматный движок. Copyright (C) 2026 deserve
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 // Матч в браузере: 4 потока против 1, парные случайные дебюты. Нужен playwright и собранный web/site.
 //   node tools/web_match.js ПАРТИЙ МС_НА_ХОД
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),W=path.join(__dirname,'../web/site'),N=+process.argv[2],MS=+process.argv[3]

@@ -1,5 +1,5 @@
 // Сайт без интернета. Страница берётся из сети, а если её нет - из сохранённой копии.
-const CACHE = 'lemma-ab2e3bce1792', FILES = ["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "font1.woff2", "font2.woff2", "font3.woff2", "font4.woff2", "font5.woff2", "font6.woff2", "font7.woff2", "font8.woff2", "mt/d4c86941365b/engine.js", "mt/d4c86941365b/engine.wasm", "mt/d4c86941365b/engine.worker.js", "mt/d4c86941365b/run.js"];
+const CACHE = 'lemma-d9b5ab683cca', FILES = ["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "font1.woff2", "font2.woff2", "font3.woff2", "font4.woff2", "font5.woff2", "font6.woff2", "font7.woff2", "font8.woff2", "mt/d4c86941365b/engine.js", "mt/d4c86941365b/engine.wasm", "mt/d4c86941365b/engine.worker.js", "mt/d4c86941365b/run.js"];
 // Заголовки для общей памяти на случай, если хостинг не учёл файл _headers.
 const shared = r => {
   if (!r || !r.ok || r.redirected || r.type === 'opaque') return r;

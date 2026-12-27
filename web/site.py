@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Готовый сайт из web/lemma.html: web/site/ (загружается на любой хостинг статических страниц).
 
   web/build.sh && python3 web/site.py [https://ваш-домен]
@@ -111,4 +114,16 @@ self.addEventListener('fetch', e => {{
   e.respondWith(get.then(shared));
 }});
 """)
+# лицензия и исходный код этой же версии лежат рядом с движком (GPL-3.0, раздел 6)
+import zipfile
+ROOT = WEB.parent
+shutil.copy(ROOT / "LICENSE", OUT / "license.txt")
+shutil.copy(WEB / "third-party.txt", OUT / "third-party.txt")
+KEEP = {".cpp", ".h", ".py", ".js", ".sh", ".html", ".txt", ".json", ".md"}
+source = [ROOT / n for n in ("LICENSE", "THIRD_PARTY.md", "README.md", "Makefile", "requirements.txt")]
+source += [f for d in ("src", "tests", "tools", "book") for f in sorted((ROOT / d).rglob("*")) if f.is_file() and f.suffix in KEEP]
+source += [WEB / n for n in ("api.cpp", "index.src.html", "bot.src.html", "build.sh", "site.py", "third-party.txt")]
+with zipfile.ZipFile(OUT / "lemma-src.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    for f in source:
+        z.write(f, "lemma/" + f.relative_to(ROOT).as_posix())
 print(*(f"{f.stat().st_size:8} {f.relative_to(OUT)}" for f in sorted(OUT.rglob("*")) if f.is_file()), sep="\n")

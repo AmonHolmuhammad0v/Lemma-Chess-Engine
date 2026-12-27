@@ -1,3 +1,6 @@
+// Lemma, шахматный движок. Copyright (C) 2026 deserve
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 // Сборка PDF:  npm i katex playwright && node docs/build.js [lemma-math | lemma-paper]
 const fs = require('fs'), path = require('path');
 const katex = require('katex'), { chromium } = require('playwright');

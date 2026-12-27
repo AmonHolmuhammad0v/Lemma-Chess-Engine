@@ -36,13 +36,13 @@
 <tr><td>KaTeX 0.19, Playwright с Chromium</td><td>Вёрстка формул, сборка этих PDF из HTML, проверка веб-страницы</td></tr></table>
 <h3>3.3. Структура кода</h3>
 <table><tr><th>Файл</th><th>Строк</th><th>Содержание</th></tr>
-<tr><td><code>src/board.*</code></td><td>473</td><td>Доска, генератор ходов, хеш, SEE, perft</td></tr>
-<tr><td><code>src/search.*</code></td><td>440</td><td>Поиск и таблица перестановок</td></tr>
-<tr><td><code>src/eval.*</code></td><td>390</td><td>Функция оценки и все веса</td></tr>
+<tr><td><code>src/board.*</code></td><td>480</td><td>Доска, генератор ходов, хеш, SEE, perft</td></tr>
+<tr><td><code>src/search.*</code></td><td>447</td><td>Поиск и таблица перестановок</td></tr>
+<tr><td><code>src/eval.*</code></td><td>396</td><td>Функция оценки и все веса</td></tr>
 <tr><td><code>src/book.*</code></td><td>104</td><td>Дебютная книга; список вариантов в <code>book/openings.txt</code></td></tr>
 <tr><td><code>src/main.cpp</code></td><td>148</td><td>Протокол UCI, управление временем</td></tr>
 <tr><td><code>tests/tests.cpp</code></td><td>228</td><td>Автоматические тесты, 50 проверок</td></tr>
-<tr><td><code>tools/</code></td><td>1706</td><td>Партии с собой, подбор весов, матчи, турнир, книга, проверка формул</td></tr>
+<tr><td><code>tools/</code></td><td>1744</td><td>Партии с собой, подбор весов, матчи, турнир, книга, проверка формул</td></tr>
 <tr><td><code>web/</code></td><td>1195</td><td>Веб-страница и мост между ней и движком</td></tr></table>
 <p>Сам движок занимает 1360 строк. Оценка вынесена в отдельный файл: веса и признаки можно менять, не разбираясь в поиске. Каждый признак считается для одной стороны, а разность «белые минус чёрные» берётся автоматически. Так формула подвижности выглядит в программе (корни вычислены заранее при запуске):</p>
 <pre>value[pt][n] = int(std::lround(

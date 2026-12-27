@@ -1,3 +1,6 @@
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 set -e
 cd "$(dirname "$0")/.."; S=${S:?укажите папку для временных файлов}
 python3 - <<'E'

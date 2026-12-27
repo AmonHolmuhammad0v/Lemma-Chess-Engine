@@ -1,3 +1,6 @@
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 CXX ?= g++
 CXXFLAGS ?= -O3 -march=native -std=c++17 -Wall -Wextra
 LDFLAGS += -pthread

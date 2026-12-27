@@ -1,3 +1,7 @@
+// Lemma, шахматный движок. Copyright (C) 2026 deserve
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
+// Отдельные места следуют Stockfish: Copyright (C) The Stockfish developers, GPL-3.0-or-later.
 // Протокол UCI: движок читает команды из stdin и отвечает в stdout.
 #include <algorithm>
 #include <chrono>

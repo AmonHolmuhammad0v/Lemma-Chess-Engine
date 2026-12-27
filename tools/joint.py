@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Совместный подбор 500 весов: старые наборы + свежий. Проверка только на свежих отложенных партиях.
 joint.py feat - посчитать признаки; joint.py fit - подбор; веса -> joint_w.npy"""
 import csv, math, os, sys, tempfile

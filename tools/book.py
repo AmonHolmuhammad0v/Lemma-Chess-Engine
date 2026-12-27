@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Собирает дебютную книгу: book/openings.txt -> src/book_data.h.
 
   ./tools/book.py                 проверить ходы и собрать файл
@@ -96,7 +99,9 @@ def main():
             bad[before, move] = loss
             print(f"не играть: {move} {loss:4}  {name}  {before}")
     names = []
-    out = ["// Создано tools/book.py из book/openings.txt, вручную не менять.",
+    out = ["// Lemma, шахматный движок. Copyright (C) 2026 deserve", "// SPDX-License-Identifier: GPL-3.0-or-later",
+           "// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.",
+           "// Создано tools/book.py из book/openings.txt, вручную не менять.",
            "// Ход? - только узнавать, самому не играть; ход#n - после него позиция называется BOOK_NAMES[n];",
            "// ход*n - то же, и этот ход - гамбит; ход+n - гамбит, который играется и в книге без гамбитов.", "static const char* const BOOK_LINES[] = {"]
     for line in lines:

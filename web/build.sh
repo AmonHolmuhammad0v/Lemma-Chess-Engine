@@ -1,4 +1,7 @@
 #!/bin/sh
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 # Собирает web/lemma.html: одну страницу с движком внутри. Нужны emscripten и python3 с пакетом chess.
 set -e
 cd "$(dirname "$0")"

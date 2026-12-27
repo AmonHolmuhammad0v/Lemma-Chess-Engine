@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Турнир движка против нескольких соперников с часами.
 
   ./tools/gauntlet.py ./engine результаты.jsonl [--games 80] [--base 10] [--inc 0.1] [--jobs 3]

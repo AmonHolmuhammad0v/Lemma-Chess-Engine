@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Серия партий Lemma с ботами Lichess без браузера.
    python3 tools/lichess_bot.py --engine ./engine --games 10 --aim 2400 --rated --out data/lichess
 Ключ bot:play берётся из переменной LICHESS_TOKEN; если её нет, его подставляет сеть среды.

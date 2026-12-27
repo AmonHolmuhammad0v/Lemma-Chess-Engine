@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Рисунки и таблица турнира для docs/lemma-paper.pdf: печатает JSON {имя: html}. Только стандартная библиотека."""
 import csv, json, math
 from collections import defaultdict

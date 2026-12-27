@@ -1,3 +1,7 @@
+// Lemma, шахматный движок. Copyright (C) 2026 deserve
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
+// Формула LMR совпадает с Ethereal: автор Andrew Grant, GPL-3.0-or-later.
 #include "search.h"
 
 #include <algorithm>

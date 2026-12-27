@@ -1,3 +1,6 @@
+// Lemma, шахматный движок. Copyright (C) 2026 deserve
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 // Мост между движком и страницей: функции, которые вызывает web/index.src.html.
 #include <algorithm>
 #include <cmath>

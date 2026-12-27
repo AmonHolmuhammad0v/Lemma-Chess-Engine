@@ -1,3 +1,6 @@
+// Lemma, шахматный движок. Copyright (C) 2026 deserve
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 // Доска, ходы и генератор ходов. Поля: a1 = 0, b1 = 1, ..., h8 = 63.
 #pragma once
 #include <cstdint>
