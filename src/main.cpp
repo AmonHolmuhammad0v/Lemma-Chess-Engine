@@ -67,16 +67,17 @@ void runPerft(int depth) {
 
 void go(std::istringstream& in) {
     Limits lim;
-    int64_t time[2] = {-1, -1}, inc[2] = {0, 0}, moveTime = -1;
+    int64_t time[2] = {0, 0}, inc[2] = {0, 0}, moveTime = 0;
     int movesToGo = 30, perftDepth = 0;
-    bool infinite = false;
+    // Есть ли ограничение, решает само слово в команде: при задержке связи остаток бывает отрицательным.
+    bool infinite = false, fixed = false, clock[2] = {false, false};
     std::string tok;
     while (in >> tok) {
         if (tok == "depth") in >> lim.depth;
         else if (tok == "nodes") in >> lim.nodes;
-        else if (tok == "movetime") in >> moveTime;
-        else if (tok == "wtime") in >> time[WHITE];
-        else if (tok == "btime") in >> time[BLACK];
+        else if (tok == "movetime") { in >> moveTime; fixed = true; }
+        else if (tok == "wtime") { in >> time[WHITE]; clock[WHITE] = true; }
+        else if (tok == "btime") { in >> time[BLACK]; clock[BLACK] = true; }
         else if (tok == "winc") in >> inc[WHITE];
         else if (tok == "binc") in >> inc[BLACK];
         else if (tok == "movestogo") in >> movesToGo;
@@ -93,9 +94,9 @@ void go(std::istringstream& in) {
     }
 
     const int64_t overhead = 20;  // запас на передачу хода оболочке
-    if (moveTime >= 0)  // при коротком времени на ход запас не должен съедать его целиком
+    if (fixed)  // при коротком времени на ход запас не должен съедать его целиком
         lim.hardMs = std::max<int64_t>(1, moveTime - std::min(overhead, moveTime / 10));
-    else if (time[pos.side] >= 0) {
+    else if (clock[pos.side]) {
         int64_t left = std::max<int64_t>(1, time[pos.side] - overhead);
         int64_t target = left / std::clamp(movesToGo, 1, 30) + inc[pos.side] * 3 / 4;
         lim.hardMs = std::max<int64_t>(1, std::min(target * 3, movesToGo == 1 ? left * 4 / 5 : left / 3));

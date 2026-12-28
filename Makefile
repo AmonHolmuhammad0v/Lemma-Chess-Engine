@@ -19,7 +19,11 @@ selfplay: $(LIB) tools/selfplay.cpp $(HDR)
 test: run_tests
 	./run_tests
 
+# крайние случаи UCI; нужен python3, пакеты не нужны
+test-uci: engine
+	python3 tests/uci.py ./engine
+
 clean:
 	rm -f engine run_tests selfplay
 
-.PHONY: test clean
+.PHONY: test test-uci clean
