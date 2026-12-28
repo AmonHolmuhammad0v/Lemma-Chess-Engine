@@ -2,7 +2,7 @@
 # Lemma, шахматный движок. Copyright (C) 2026 deserve
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
-"""Численная проверка формул из docs/lemma-math.pdf. Нужен только numpy."""
+"""Численная проверка формул из docs/lemma-math.pdf. Нужны numpy и chess."""
 import math
 import random
 
@@ -420,6 +420,42 @@ EL = lambda w, d, l: 400 * math.log10((w + d / 2) / (l + d / 2))
 check("раздел 34: +9.5 и +7.2 Эло", round(EL(1274, 1561, 1165), 1) == 9.5 and round(EL(1280, 1523, 1197), 1) == 7.2)
 a5, s5 = np.array([.76, .58, .58, .53, .47]), np.array([.20, .13, .15, .10, .08]) / 1.96
 check("раздел 34: согласие пяти наборов, Q = 8.2", abs((((a5 - (a5 / s5 ** 2).sum() / (1 / s5 ** 2).sum()) / s5) ** 2).sum() - 8.2) < .25)
+
+# Раздел 35: независимые веса
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chess
+import tune as T35
+
+
+def _positions(games=1500, seed=3500):
+    R = random.Random(seed)
+    for _ in range(games):
+        b = chess.Board()
+        for _ in range(R.randint(10, 250)):
+            m = list(b.legal_moves)
+            if not m: break
+            b.push(R.choice(m))
+            if R.random() < .12: yield b.fen()
+
+def section35(check):
+    act = np.r_[0:T35.N_KING, T35.N_PAWNS:T35.N_DANGER]; nrm = T35.read_weights()[1]
+    X = np.array([T35.features((f, nrm))[act] for f in _positions()], dtype=float)
+    B, Q, N = T35.N_BASIC, T35.N_PST, []
+    def add(d): a = np.zeros(T35.N_ALL); a[list(d)] = list(d.values()); N.append(a[act])
+    for s in [*range(8), *range(56, 64)]: add({B + s: 1})
+    for t in range(5): add({t: 1, **{B + 64 * t + s: -1 for s in range(64)}})
+    for t in (5, 6): add({B + 64 * t + s: 1 for s in range(64)})
+    add({**{Q + i: 1 for i in range(12)}, **{Q + 12 + i: -1 for i in range(4)}})
+    add({Q + 5: 1, Q + 11: 1, **{B + 8 + j: -1 for j in range(8)}})
+    N = np.array(N); L = np.linalg.norm(X, axis=0); G = X / np.where(L > 0, L, 1); s = np.linalg.eigvalsh(G.T @ G)[::-1]
+    check("теорема 50: 25 независимых невидимых векторов", len(act) == 510 and np.linalg.matrix_rank(N) == 25 and np.abs(X @ N.T).max() < 1e-5)
+    check("теорема 50: ранг 485", s[484] > 1e-4 and abs(s[485]) < 1e-9)
+
+
+section35(check)
 
 # Числовые примеры из документа
 elo = lambda x: 400 * math.log10(x / (1 - x))
