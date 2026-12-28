@@ -409,6 +409,18 @@ TT = lambda g, l, m, h: (g(m) - g(l)) / (m - l) - (g(h) - g(m)) / (h - m)
 check("утверждение 46: T", round(TT(np.sqrt, 1, 4, 7), 4) == .1181 and abs(TT(lambda n: 3 * n + 5, 1, 4, 7)) < 1e-12
       and all(TT(g, *q) > 0 for g in (np.sqrt, np.log1p, lambda n: 1 - np.exp(-.1 * n)) for q in ((1, 4, 7), (0, 4, 9), (0, 5, 13), (2, 8, 20))))
 
+# Утверждения 47-49: итог P1
+ND = lambda u: math.erfc(u / 2 ** .5)                 # P(|Z| > u)
+zz = np.sort(np.abs(rng.normal(1.8, 1, (20000, 2))), 1)[:, ::-1]; p47 = np.vectorize(ND)(zz); Z4 = 2.2414027
+holm2 = (p47[:, 0] <= .025) & (p47[:, 1] <= .05)
+check("утверждение 47: интервал 97.5% и метод Холма", np.array_equal(zz[:, 1] < Z4, p47[:, 1] > .025) and np.array_equal(holm2 & (zz[:, 1] < Z4), (p47[:, 0] <= .025) & (p47[:, 1] > .025) & (p47[:, 1] <= .05)) and not ((zz[:, 1] >= Z4) & ~holm2).any())
+cn = rng.integers(-2, 3, 28); F48 = lambda a: 30 * sum(cn[n] * n ** a for n in range(28))
+check("утверждение 48: производная по alpha (53)", np.isclose((F48(.5 + 1e-6) - F48(.5 - 1e-6)) / 2e-6, 30 * sum(cn[n] * n ** .5 * math.log(n) for n in range(1, 28)), rtol=1e-6))
+EL = lambda w, d, l: 400 * math.log10((w + d / 2) / (l + d / 2))
+check("раздел 34: +9.5 и +7.2 Эло", round(EL(1274, 1561, 1165), 1) == 9.5 and round(EL(1280, 1523, 1197), 1) == 7.2)
+a5, s5 = np.array([.76, .58, .58, .53, .47]), np.array([.20, .13, .15, .10, .08]) / 1.96
+check("раздел 34: согласие пяти наборов, Q = 8.2", abs((((a5 - (a5 / s5 ** 2).sum() / (1 / s5 ** 2).sum()) / s5) ** 2).sum() - 8.2) < .25)
+
 # Числовые примеры из документа
 elo = lambda x: 400 * math.log10(x / (1 - x))
 check("матч +176 =111 -113: 55 Эло", round(elo((176 + 111 / 2) / 400)) == 55)
