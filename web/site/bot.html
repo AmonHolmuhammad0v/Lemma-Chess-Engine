@@ -106,7 +106,7 @@ const show=(...ids)=>['in','up','bot','out'].forEach(i=>$(i).hidden=!ids.include
 let token=localStorage.getItem(TOKEN)||'',me=null
 
 // ---- движок: многопоточный, если есть общая память, иначе запасной из главной страницы ----
-const MT='mt/d4c86941365b/'
+const MT='mt/bcbdc1781afb/'
 const wait=new Map();let worker,job=0
 function start(src){return new Promise((ok,no)=>{const w=new Worker(src),late=setTimeout(()=>end('нет ответа'),20000)
   const end=t=>{clearTimeout(late);w.terminate();no(Error(t))}

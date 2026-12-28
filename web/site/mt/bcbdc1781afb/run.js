@@ -10,6 +10,7 @@ const T=self.lemmaThreads||1;api.init(T);if(T>1){api.game('');api.best(30,0)} //
 postMessage({ready:T})}).catch(e=>postMessage({fail:String(e)}));
 onmessage=e=>{const q=e.data;id=q.id;last='';const s=api.game(q.moves);let r,x;
 if(q.style>=0&&(r=api.book(q.style,q.seed)));else if(q.go==='best')r=api.best(q.ms,q.solo?1:0);else if(q.go==='weak')r=api.weak(q.d,q.t,q.seed,q.ms);
+if(q.go==='best'&&q.full)x={line:api.line(last.split(' pv ')[1]||'')};
 if(q.go==='review'){r=api.best(q.ms,0);x={info:last,line:api.line(last.split(' pv ')[1]||''),parts:api.explain(),traits:api.traits(q.played)};
 if(r===q.played&&q.played){last='';if(s.split('\n')[1].trim().includes(' ')){api.second(r,200);x.second=last}}}
 if(q.go==='load')x=api.load(q.text);
