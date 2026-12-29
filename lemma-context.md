@@ -111,7 +111,8 @@ Lemma – шахматный движок на C++17 с понятной оце�
 ## 8. Устройство
 - **Лицензия кода: GPL-3.0-or-later**, правообладатель deserve. `LICENSE` в корне, чужие части в `THIRD_PARTY.md` и `web/third-party.txt`, пометка SPDX в начале своих файлов (новым файлам тоже ставить). Сборка сайта сама кладёт `license.txt`, `third-party.txt` и `lemma-src.zip` с исходниками этой версии: сайт и движок обновлять только вместе. PDF, данные и `research/` этой лицензией не покрыты отдельно.
 - `src/`: доска, поиск (PVS, null move, LMR, SEE, futility, таблица, Lazy SMP), оценка, книга (84 варианта), UCI. `tests/`: 50 проверок. `tools/`: подбор, матчи, турнир, `check_math.py`, `pack.sh`.
-- `research/`: `registry.csv` (E01–E26 восстановлены задним числом, E27–E31 по протоколу P1), `protocols/`, `P1/`, `logs/`. Контрольные данные P1 – `data/p1/`.
+- `docs/lemma-protocols.pdf`: все протоколы P1–P4 одним файлом, собирается `research/protocols/build_all.py` из отдельных.
+- `research/`: `registry.csv` (E01–E26 восстановлены задним числом, E27–E31 по протоколу P1, E32–E42 – P4), `protocols/`, `P1/`, `logs/`. Контрольные данные P1 – `data/p1/`.
 - Сайт: `web/index.src.html`, `web/api.cpp` → `web/build.sh` → `python3 web/site.py https://lemma.dsrv.workers.dev` → `web/site/`. Обновление: загрузить `lemma-site.zip` в то же приложение Cloudflare. Проверка на iPad: внизу «Справки» «Lemma 1.4, потоков: 4».
 - PDF: `node docs/build.js lemma-math` или `lemma-paper`; собирать по одному.
 - Движок собирается под процессор текущей машины (`-march=native`): на новой пересобрать.
