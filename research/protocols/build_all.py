@@ -10,7 +10,8 @@ def part(f, k):
 out += [part("P1-mobility.src.html", 1),
         '<h2 style="break-before:page">Часть 2. P2: какие группы признаков дают силу</h2>\n<p>Протокола нет, исследование отложено 28.12.2026. Решено только число партий: 12 групп признаков, по 2000 партий на группу. '
         'Протокол появится здесь до начала опытов.</p>',
-        part("P3-phase.src.html", 3), part("P4-rules.src.html", 4)]
+        part("P3-phase.src.html", 3),
+        part("P4-rules.src.html", 4)]
 md = (D / "P4-predictions.md").read_text().strip()
 out += ["<h3>Приложение к части 4. Прогнозы автора дословно</h3>", '<pre style="white-space:pre-wrap;break-inside:auto">' + html.escape(md, quote=False).replace("$", "&#36;") + "</pre>"]
 (D.parents[1] / "docs/lemma-protocols.src.html").write_text("\n".join(out) + "\n")
