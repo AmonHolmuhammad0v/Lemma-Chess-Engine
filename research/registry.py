@@ -59,3 +59,12 @@ with open(Path(__file__).with_name("registry.csv"), "w", newline="") as f:
          "+1280 =1523 -1197", "+7,2 [+0,2, +14,2]; с поправкой [-0,8, +15,2]", "нет", LIM5, "не подтверждена, на границе", "data/p1/table-sqrt-*.txt", MATCH)):
         i, hyp, base, new, data, n, ms, met, acc, seed, res, el, holm, lim, dec, raw, com = r
         o.writerow([i, "протокол записан до опыта", Q3, hyp, base, new, data, n, ms, met, acc, seed, res, el, holm, lim, dec, raw, COM + com])
+    # P4: 11 прогнозов, числа из research/P4/rules.json
+    import json
+    J = json.load(open(Path(__file__).with_name("P4") / "rules.json"))
+    for k, (name, verdict, vals) in enumerate(J["lambda 1"]):
+        num = lambda x: f"{x:+.3f}".replace(".", ",")
+        o.writerow([f"E{32 + k}", "протокол записан до опыта", "Следуют ли из партий Lemma правила из учебников?", "прогноз " + name, "0", "подбор 510 весов от нуля", "selfplay 1-5",
+                    "693625 позиций, 34956 партий", "5000 узлов", "величина в пешках", "интервал ±2,84 погрешности целиком в области прогноза", "-", "; ".join(num(a) for a, _ in vals),
+                    "с поправкой: " + "; ".join("±" + num(e)[1:] for _, e in vals), "Бонферрони на 11: " + verdict, "прогнозы не слепые; партии играла Lemma с прежними весами", verdict,
+                    "research/P4/rules.txt", "протокол aa9c17a, программа 21508aa"])
