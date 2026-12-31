@@ -14,5 +14,5 @@ out += [part("P1-mobility.src.html", 1),
 def pred(k, n):
     md = (D / f"P{k}-predictions.md").read_text().strip()
     return [f"<h3>Приложение к части {n}. Прогнозы автора дословно</h3>", '<pre style="white-space:pre-wrap;break-inside:auto">' + html.escape(md, quote=False).replace("$", "&#36;") + "</pre>"]
-out[-1:-1] = pred(3, 3); out += pred(4, 4)
+out[-2:-2] = pred(2, 2); out[-1:-1] = pred(3, 3); out += pred(4, 4)
 (D.parents[1] / "docs/lemma-protocols.src.html").write_text("\n".join(out) + "\n")
