@@ -457,6 +457,22 @@ def section35(check):
 
 section35(check)
 
+# Раздел 37: два веса, запрет на минус, два матча, разложение ошибки
+R37 = np.random.default_rng(3700); bad = 0
+for _ in range(40):
+    A = R37.normal(size=(30, 5)); A = A.T @ A; c = R37.normal(size=5) * 20; z = []
+    while True:
+        i = np.setdiff1d(range(5), z); w = np.zeros(5); w[i] = np.linalg.solve(A[np.ix_(i, i)], c[i]) if len(i) else 0
+        if (w >= 0).all(): break
+        z += list(np.flatnonzero(w < 0))
+    if (A @ w - c)[z].min(initial=0) < 0: continue
+    J37 = lambda v: v @ A @ v / 2 - c @ v
+    bad += any(J37(v) < J37(w) - 1e-9 for v in [np.maximum(w + R37.normal(size=5) * s, 0) for s in (.01, .1, 1, 10) for _ in range(200)])
+check("утв. 53: при неотрицательных производных это минимум", bad == 0)
+z37 = R37.normal(size=(2, 400000)) > 1.96
+check("утв. 54: ложное принятие не чаще 2,5%", (z37[0] & (R37.normal(size=400000) + 9 > 1.96)).mean() < .0258 and (z37[0] & z37[1]).mean() < .0258)
+check("(62): разложение на контроле C", abs(8596 / 235889 * -.003735 + 227293 / 235889 * -.000067 + .000201) < 1e-6)
+
 # Числовые примеры из документа
 elo = lambda x: 400 * math.log10(x / (1 - x))
 check("матч +176 =111 -113: 55 Эло", round(elo((176 + 111 / 2) / 400)) == 55)
