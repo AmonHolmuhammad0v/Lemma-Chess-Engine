@@ -311,7 +311,7 @@ async function sync(){
   draw()
   if(g.review)return analyse()
   if(st.result){if(g.show)$('evt').textContent='Партия окончена';return}
-  if(m){const{from,to}=pre.shift();return play(m.length>4?from+to+'q':m,true)} // превращение - всегда в ферзя
+  if(m){const{from,to}=pre.shift(),keep=sel;play(m.length>4?from+to+'q':m,true);sel=keep;return} // превращение - всегда в ферзя
   if(!mine()){
     busy=true;draw()
     const L=LEVELS[g.level],start=Date.now()
