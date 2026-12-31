@@ -21,6 +21,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
 #board .last{background-image:linear-gradient(#f2c14e99,#f2c14e99)}
 #board .sel{background-image:linear-gradient(#f2c14edd,#f2c14edd)}
 #board .hint{box-shadow:inset 0 0 0 5px #1d7d74}
+#board .pre{background-image:linear-gradient(#3b7dd8b3,#3b7dd8b3);outline:4px dashed #0d2c57;outline-offset:-5px}
 #board .check{background-image:radial-gradient(#e0182d 20%,#e0182d00 75%)}
 #board .to::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#3d102288}
 #board .to.has::after{inset:4%;background:none;border:5px solid #3d102288}
@@ -126,6 +127,7 @@ main{--a:14px;--m:62px;--p:280px;--g:14px}#games{flex:1 1 0;min-height:260px}#gl
 <label>Дебют движка<select id="book"><option value="0">Разные</option><option value="1">Гамбиты</option><option value="-1">Без книги</option></select></label>
 <label>Часы<select id="tc"><option value="">Без часов</option><option value="1+0">1 мин</option><option value="3+2">3 мин + 2 с</option><option value="5+0">5 мин</option><option value="10+0">10 мин</option><option value="15+10">15 мин + 10 с</option><option value="30+0">30 мин</option></select></label></div>
 <label class="tick"><input type="checkbox" id="show">Показывать оценку позиции</label>
+<label class="tick"><input type="checkbox" id="premoves">Премувы (ход заранее)</label>
 <button id="fresh" class="main">Начать новую партию</button>
 </div>
 <div id="games" hidden><p id="score"></p><div id="glist"></div>
@@ -134,6 +136,7 @@ main{--a:14px;--m:62px;--p:280px;--g:14px}#games{flex:1 1 0;min-height:260px}#gl
 <p>Lemma – шахматный движок с открытой математикой. Он работает прямо на вашем устройстве, поэтому интернет для игры не нужен.</p>
 <h2>Партия</h2><p>Коснитесь фигуры и поля или перетащите её. Смена цвета начинает новую партию, остальные настройки действуют сразу.</p>
 <p>Чтобы сдаться, дважды нажмите флаг.</p>
+<h2>Премувы</h2><p>Пока Lemma думает, выберите следующий ход заранее: если он окажется возможным, то сыграется сам (пешка превратится в ферзя), а касание доски отменит его. Чтобы заранее побить на поле, где стоит ваша фигура, перетащите туда другую.</p>
 <h2>Часы</h2><p>Первый ход каждой стороны не тратит время. Часы стоят в разборе, в настройках, в справке и когда приложение свёрнуто. Отмена хода возвращает время.</p>
 <h2>Партии</h2><p>Каждая партия сохраняется сама, последние 500. Они хранятся только на этом устройстве: если удалить приложение или данные браузера, они пропадут. Поэтому иногда копируйте их в заметки. Вставленные чужие партии в список не попадают.</p>
 <h2>Оценка</h2><p>Включается в настройках. В «Данных движка» под ней видны лучший ход, вариант, глубина и скорость поиска.</p>
@@ -177,8 +180,9 @@ postMessage({id:q.id,state:s,move:r,x})}
 const $=id=>document.getElementById(id),board=$('board'),KEY='mathchess-1'
 const LEVELS=[{d:2,t:120},{d:2,t:50},{d:3,t:20},{ms:300,solo:1},{ms:3000}] // solo - одним потоком
 const K=0.006281 // из подбора весов: ожидаемый результат = 1/(1+exp(-K·оценка))
-let g={moves:[],side:'w',level:1,flip:false,show:false,book:0,review:false,tc:'',clk:null,flag:'',quit:''} // flag - у кого упал флаг, quit - кто сдался
+let g={moves:[],side:'w',level:1,flip:false,show:false,book:0,review:false,tc:'',clk:null,flag:'',quit:'',premoves:true} // flag - у кого упал флаг, quit - кто сдался
 let st=null,sel='',tip='',busy=false,ready=false,job=0,slide=false,drag=null,moved=false
+let pre=null,eaten=false // премув {from,to}; eaten - касание ушло на его отмену
 
 // ---- движок в фоновом потоке ----
 // Два движка: многопоточный (файлы рядом с сайтом, нужна общая память) и запасной однопоточный внутри страницы.
@@ -190,7 +194,7 @@ const fail=t=>{document.querySelector('main').classList.add('broken');$('status'
 function launch(many){
   let late,w;const bad=t=>{clearTimeout(late);if(w!==worker)return
     if(ready){ // сбой во время работы: ответы на старые вопросы уже не придут, позиция считается заново
-      ready=false;pend=true;busy=false;turn++;wait.clear();$('tip').classList.remove('wait');w.terminate();worker=undefined
+      ready=false;pend=true;busy=false;turn++;unpre();wait.clear();$('tip').classList.remove('wait');w.terminate();worker=undefined
       if(++crashes>2)return fail(t)
       $('status').textContent='Перезапускаю движок…';return launch(many&&crashes<2)}
     if(!many)return fail(t);w?.terminate();launch(false)}
@@ -233,7 +237,7 @@ function tick(){
   const go=ready&&!g.flag&&!st.result&&!g.review&&tab==='play'&&!document.hidden&&g.moves.length>1,c=toMove()
   if(go&&!since)since=performance.now();else if(!go&&since)bank()
   if(since&&!pend&&!left(c)){ // флаг упал: ответ движка, если он ещё думает, отбрасывается
-    g.clk[c]=0;since=0;g.flag=c;st.result=flagged();turn++;busy=false;sel='';tip='';$('promo').hidden=true;record();save();draw();return}
+    g.clk[c]=0;since=0;unpre();g.flag=c;st.result=flagged();turn++;busy=false;sel='';tip='';$('promo').hidden=true;record();save();draw();return}
   ;[$('ctop'),$('cbot')].forEach((e,i)=>{const my=(i===1)!==g.flip,x=my===(g.side==='w')?'w':'b',t=left(x)
     e.firstChild.textContent=my?'Вы':'Lemma';e.lastChild.textContent=clockText(t);e.className='clk '+(x===c&&!st.result?'go ':'')+(t<2e4?'low':'')})}
 setInterval(tick,100)
@@ -268,6 +272,7 @@ function listGames(){const all=readGames(),n={win:0,draw:0,lose:0},row=x=>{
 const keep=()=>({moves:g.moves,side:g.side,flip:g.flip,clk:g.clk,flag:g.flag,quit:g.quit,level:g.level,id:g.id})
 function openGame(x){
   if(x.id===g.id){if(x.res)$('review').onclick();else open('play');return}
+  unpre()
   if(g.clk)bank();record();const base={moves:x.moves.split(' '),side:x.side,level:x.level,flip:false,flag:x.flag||'',quit:x.quit||'',pl:null}
   if(x.res){g.back=keep();Object.assign(g,base,{clk:null,id:'',review:true})} // законченная - в разбор, текущая вернётся после него
   else Object.assign(g,base,{clk:x.clk,tc:x.tc,book:x.book,id:x.id,back:null}) // незаконченная - играем дальше
@@ -296,9 +301,13 @@ async function sync(){
   if(!ready)return
   const t=++turn;pend=true;save();busy=false;tip='';view=null
   const a=await ask({});if(t!==turn)return
-  pend=false;st=parse(a.state);if(g.flag)st.result=flagged();else if(g.quit)st.result='resign';record();draw()
+  pend=false;st=parse(a.state);if(g.flag)st.result=flagged();else if(g.quit)st.result='resign';record()
+  const p=pre;pre=null;if(sel&&(st.result||g.review||!own(sel)))sel='' // выбор переживает ход Lemma, пока фигура на месте
+  draw()
   if(g.review)return analyse()
   if(st.result){if(g.show)$('evt').textContent='Партия окончена';return}
+  if(p&&mine()){ // премув: играется, только если есть в свежем списке ходов движка; превращение - всегда в ферзя
+    const m=st.legal.find(x=>x.startsWith(p.from+p.to));if(m)return play(m.length>4?p.from+p.to+'q':m,true)}
   if(!mine()){
     busy=true;draw()
     const L=LEVELS[g.level],start=Date.now()
@@ -437,7 +446,7 @@ function panes(){const t=g.review?'review':tab,m=document.querySelector('main');
   $('set').hidden=t!=='set';$('help').hidden=t!=='help';$('games').hidden=t!=='games';if(t==='games')listGames();$('rev').hidden=t!=='review';$('brief').hidden=t!=='play';$('ev').hidden=t!=='play'||!g.show
   $('moves').hidden=t!=='play'&&t!=='review';if($('moves').hidden)$('name').hidden=true
   document.querySelectorAll('#menu [data-t]').forEach(b=>b.ariaPressed=b.dataset.t===t)}
-function open(t){if(g.review)$('review').onclick();tab=t;scrollTo(0,0);draw()}
+function open(t){if(t!=='play')unpre();if(g.review)$('review').onclick();tab=t;scrollTo(0,0);draw()}
 document.querySelectorAll('#menu [data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t))
 $('brief').onclick=()=>open('set')
 // Итог партии: кто выиграл ('w', 'b' или '' при ничьей) и как сказать это игроку.
@@ -453,14 +462,16 @@ function draw(){
   if(!st)return
   tick()
   if(g.review){const e=known()[seen()];tip=e?e.best:''}
-  const at=squares(),n=seen(),live=view===null,last=g.moves[n-1]||'',w=st.fen.split(' ')[1]==='w',to=sel?st.legal.filter(m=>m.startsWith(sel)).map(m=>m.slice(2,4)):[]
+  const at=squares(),n=seen(),live=view===null,last=g.moves[n-1]||'',w=st.fen.split(' ')[1]==='w',to=sel&&mine()?st.legal.filter(m=>m.startsWith(sel)).map(m=>m.slice(2,4)):[]
   const all=Object.keys(cells)
   all.forEach((s,i)=>{const b=cells[s],p=at[s],k=b.classList
     k.toggle('last',!!last&&(s===last.slice(0,2)||s===last.slice(2,4)));k.toggle('sel',s===sel)
-    k.toggle('to',to.includes(s));k.toggle('has',!!p);k.toggle('hint',!!tip&&(s===tip.slice(0,2)||s===tip.slice(2,4)))
+    k.toggle('pre',!!pre&&(s===pre.from||s===pre.to));k.toggle('to',to.includes(s));k.toggle('has',!!p);k.toggle('hint',!!tip&&(s===tip.slice(0,2)||s===tip.slice(2,4)))
     k.toggle('check',p===(st.fens[n].split(' ')[1]==='w'?'K':'k')&&/[+#]/.test(st.san[n-1]||''))
     b.innerHTML=(p?`<svg><use href="#p${p}"/></svg>`:'')+(i>55?`<i class="f">${s[0]}</i>`:'')+(i%8?'':`<i class="r">${s[1]}</i>`)
-    b.ariaLabel=s+(p?`, ${p<'a'?'белые':'чёрные'}: ${NAMES[p.toLowerCase()]}`:'')})
+    b.ariaLabel=s+(p?`, ${p<'a'?'белые':'чёрные'}: ${NAMES[p.toLowerCase()]}`:'')+(k.contains('pre')?', премув':'')})
+  if(drag){const v=own(drag.s)&&cells[drag.s].querySelector('svg') // доска перерисована во время перетаскивания
+    if(v){drag.v=v;if(moved){v.classList.add('drag');v.style.transform=drag.t}}else{cells[drag.s].style.zIndex='';drag=null}}
   if(slide&&last&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const a=cells[last.slice(0,2)].getBoundingClientRect(),z=cells[last.slice(2,4)],b=z.getBoundingClientRect()
     z.style.zIndex=4
@@ -473,7 +484,7 @@ function draw(){
   $('status').className=live&&!g.review&&ending()?.kind||''
   $('first').disabled=$('prev').disabled=!n;$('next').disabled=$('end').disabled=live
   $('undo').disabled=g.moves.length<(g.side==='w'?1:2);$('undo').disabled||=g.review;$('tip').disabled=!me||busy||g.review;$('review').ariaPressed=g.review;$('quit').disabled=g.review||!!st.result||g.moves.length<2;if($('quit').disabled)calm();$('copy').disabled=!g.moves.length
-  $('level').value=g.level;$('side').value=g.side;$('show').checked=g.show;$('book').value=g.book;$('tc').value=g.tc;const who=g.pl&&g.pl.some(Boolean)?g.pl.map(x=>x||'?').join(' – '):'';$('name').textContent=[who,st.name].filter(Boolean).join('. ');$('name').hidden=!$('name').textContent;$('brief').innerHTML=`<span>${$('level').selectedOptions[0].text.slice(3)}, ${g.side==='w'?'белыми':'чёрными'}</span><span>${$('tc').selectedOptions[0].text}</span>`
+  $('level').value=g.level;$('side').value=g.side;$('show').checked=g.show;$('premoves').checked=g.premoves;$('book').value=g.book;$('tc').value=g.tc;const who=g.pl&&g.pl.some(Boolean)?g.pl.map(x=>x||'?').join(' – '):'';$('name').textContent=[who,st.name].filter(Boolean).join('. ');$('name').hidden=!$('name').textContent;$('brief').innerHTML=`<span>${$('level').selectedOptions[0].text.slice(3)}, ${g.side==='w'?'белыми':'чёрными'}</span><span>${$('tc').selectedOptions[0].text}</span>`
   panes();list();if(g.review)panel()
 }
 function list(){const n=seen()
@@ -490,15 +501,23 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(g))}catch{}}
 // ---- управление: касание, перетаскивание, клавиатура ----
 const own=s=>{const p=squares()[s];return p&&(p<'a')===(g.side==='w')}
 const can=()=>!pend&&!g.review&&view===null&&mine()&&!busy&&$('promo').hidden
-board.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!can()||e.button)return
-  moved=false;const s=b.dataset.s
+// Премув выбирается, пока Lemma думает. Разрешённых ходов ещё нет, поэтому поля не подсказываем.
+const waiting=()=>g.premoves&&busy&&!g.review&&view===null&&tab==='play'&&$('promo').hidden
+function unpre(){pre=null // только снимает выделение: перерисовывать доску можно не всегда
+  for(const s in cells){const b=cells[s];if(b.classList.contains('pre')){b.classList.remove('pre');b.ariaLabel=b.ariaLabel.replace(', премув','')}}}
+board.addEventListener('pointerdown',e=>{const b=e.target.closest('button');moved=eaten=false;if(!b||e.button)return
+  if(pre){unpre();eaten=true;return}
+  if(!can()&&!waiting())return
+  const s=b.dataset.s
   if(own(s)){const was=sel===s;sel=s;draw();const v=b.querySelector('svg');drag={s,was,v,x:e.clientX,y:e.clientY};b.style.zIndex=6;try{board.setPointerCapture(e.pointerId)}catch{}}})
 board.addEventListener('pointermove',e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y
-  if(!moved&&Math.hypot(x,y)<8)return;moved=true;drag.v.classList.add('drag');drag.v.style.transform=`translate(${x}px,${y}px) scale(1.25)`})
+  if(!moved&&Math.hypot(x,y)<8)return;moved=true;drag.v.classList.add('drag');drag.v.style.transform=drag.t=`translate(${x}px,${y}px) scale(1.25)`})
 const over=(x,y)=>{const r=board.getBoundingClientRect(),c=Math.floor((x-r.x)/r.width*8),q=Math.floor((y-r.y)/r.height*8);return c>=0&&c<8&&q>=0&&q<8?board.children[q*8+c].dataset.s:''}
 let handled=false
 board.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;cells[d.s].style.zIndex='';handled=true;setTimeout(()=>handled=false,50)
-  if(moved){const s=over(e.clientX,e.clientY);if(!s||!tryMove(d.s,s,false))draw();else if(!$('promo').hidden)draw()}
+  if(moved){const s=over(e.clientX,e.clientY)
+    if(waiting()){if(s&&s!==d.s)pre={from:d.s,to:s};sel='';draw()}
+    else if(!s||!can()||!tryMove(d.s,s,false))draw();else if(!$('promo').hidden)draw()}
   else if(d.was){sel='';draw()}})
 // Safari принимает два быстрых касания за «приблизить», поэтому касание доски превращаем в щелчок сами.
 board.addEventListener('touchend',e=>{if(!e.cancelable)return;e.preventDefault();if(!moved&&!e.touches.length)e.target.closest('button')?.click()},{passive:false})
@@ -509,20 +528,24 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable&&!
 document.addEventListener('dblclick',e=>e.preventDefault())
 board.addEventListener('pointercancel',()=>{if(drag){cells[drag.s].style.zIndex='';drag=null;draw()}})
 board.addEventListener('click',e=>{if(handled){handled=false;return}
-  const b=e.target.closest('button');if(!b||!can())return;const s=b.dataset.s
+  if(eaten){eaten=false;return}
+  const b=e.target.closest('button');if(!b)return;const s=b.dataset.s
+  if(pre)return unpre()
+  if(waiting()){if(sel&&s!==sel&&!own(s)){pre={from:sel,to:s};sel=''}else sel=own(s)&&s!==sel?s:'';return draw()}
+  if(!can())return
   if(sel&&tryMove(sel,s,true))return
   sel=own(s)&&s!==sel?s:'';draw()})
 function go(n){if(!st||!$('promo').hidden)return
-  n=Math.max(0,Math.min(g.moves.length,n));const fwd=n===seen()+1;view=n===g.moves.length?null:n;sel='';tip='';slide=fwd;draw();if(g.show&&!busy&&!g.review)evaluate()}
+  n=Math.max(0,Math.min(g.moves.length,n));const fwd=n===seen()+1;view=n===g.moves.length?null:n;if(view!==null)unpre();sel='';tip='';slide=fwd;draw();if(g.show&&!busy&&!g.review)evaluate()}
 $('first').onclick=()=>go(0);$('prev').onclick=()=>go(seen()-1);$('next').onclick=()=>go(seen()+1);$('end').onclick=()=>go(1e9)
 $('moves').onclick=e=>{const b=e.target.closest('[data-n]');if(b)go(+b.dataset.n)}
 addEventListener('keydown',e=>{if(/SELECT|INPUT|TEXTAREA/.test(e.target.tagName))return;const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(seen()+d)}})
 const F='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w'
 const blank=()=>({fen:F,fens:[F],legal:[],check:false,result:'',san:[]})
-const reset=()=>{g.moves=[];g.id='';g.clk=null;setClock();g.review=false;tab='play';g.back=g.pl=null;sel='';tip='';view=null;$('promo').hidden=true;layout();st=blank();draw();sync()}
+const reset=()=>{unpre();g.moves=[];g.id='';g.clk=null;setClock();g.review=false;tab='play';g.back=g.pl=null;sel='';tip='';view=null;$('promo').hidden=true;layout();st=blank();draw();sync()}
 $('new').onclick=$('fresh').onclick=reset
 // Вставленная партия не затирает вашу: она лежит в g.back и вернётся при выходе из разбора.
-$('review').onclick=()=>{if(g.clk)bank();tab='play';$('promo').hidden=true;sel='';g.review=!g.review
+$('review').onclick=()=>{unpre();if(g.clk)bank();tab='play';$('promo').hidden=true;sel='';g.review=!g.review
   if(!g.review&&g.back){Object.assign(g,g.back);g.back=g.pl=null;layout()}
   $('imp').hidden=!g.review||g.moves.length>0;sync()}
 $('graph').onclick=e=>{const b=$('graph').getBoundingClientRect(),n=g.moves.length;go(Math.round((e.clientX-b.x-4)/(b.width-8)*n))}
@@ -545,16 +568,17 @@ $('imp').onsubmit=async e=>{e.preventDefault()
 $('side').onchange=e=>{g.side=e.target.value;g.flip=false;reset()}
 $('level').onchange=e=>{g.level=+e.target.value;save()}
 $('book').onchange=e=>{g.book=+e.target.value;save()}
-$('undo').onclick=()=>{$('promo').hidden=true;sel='';since=0;if(st.result)g.id='' // законченная партия остаётся в истории
+$('undo').onclick=()=>{unpre();$('promo').hidden=true;sel='';since=0;if(st.result)g.id='' // законченная партия остаётся в истории
   do g.moves.pop();while(g.moves.length&&(g.moves.length%2===0?'w':'b')!==g.side);setClock();sync()}
 // Сдаться: первое касание спрашивает, второе в течение 4 секунд подтверждает.
 let ask4=0
 function calm(){clearTimeout(ask4);ask4=0;$('quit').classList.remove('sure')}
 $('quit').onclick=()=>{
   if(!ask4){$('quit').classList.add('sure');$('status').textContent='Сдаться? Нажмите флаг ещё раз';ask4=setTimeout(()=>{calm();draw()},4000);return}
-  calm();if(g.clk)bank();g.quit=g.side;st.result='resign';turn++;pend=busy=false;tab='play';view=null;sel='';tip='';$('promo').hidden=true;record();save();draw()}
+  calm();unpre();if(g.clk)bank();g.quit=g.side;st.result='resign';turn++;pend=busy=false;tab='play';view=null;sel='';tip='';$('promo').hidden=true;record();save();draw()}
 $('tc').onchange=e=>{g.tc=e.target.value;const f=g.flag,r=g.quit;g.clk=null;setClock();g.flag=f;g.quit=r;save();draw()}
 $('flip').onclick=()=>{g.flip=!g.flip;save();layout();draw()}
+$('premoves').onchange=e=>{g.premoves=e.target.checked;if(!g.premoves){unpre();if(busy)sel=''}save();if(!pend)draw()}
 $('show').onchange=e=>{g.show=e.target.checked;save();draw();if(g.show&&!busy&&!st.result)evaluate()}
 $('tip').onclick=async()=>{const t=turn;looks++;view=null;sel='';draw();$('tip').disabled=true;$('tip').classList.add('wait')
   const r=await ask({go:'best',ms:1000});$('tip').classList.remove('wait');if(t!==turn)return;tip=r.move;draw()}

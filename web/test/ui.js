@@ -6,7 +6,8 @@ const strip=(d,s)=>{const {defaultBrowserType,...o}=devices[d];return {...o,devi
 const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x)};
 const GAME='1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2';
 (async()=>{const b=await chromium.launch();
-const make=async(dev,init)=>{const c=await b.newContext({...strip(dev),serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});await c.addInitScript(()=>{const W=Worker;window.ws=[];window.Worker=class extends W{constructor(...a){super(...a);ws.push(this)}}});const p=await c.newPage();p.er=[];p.on('pageerror',e=>p.er.push(e.message));p.on('console',m=>m.type()=='error'&&p.er.push(m.text()));await p.goto(U);await st(p,/Ваш ход/);return p};
+const make=async(dev,init)=>{const c=await b.newContext({...strip(dev),serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});await c.addInitScript(()=>{const W=Worker;window.ws=[];window.held=[];window.skew=0;const now=performance.now.bind(performance);performance.now=()=>now()+window.skew;window.Worker=class extends W{constructor(...a){super(...a);ws.push(this)}
+ postMessage(q){if(window.hold&&q.seed!==undefined)return held.push({w:this,q});super.postMessage(q)}} /* hold: ход Lemma задаёт проверка */});const p=await c.newPage();p.er=[];p.on('pageerror',e=>p.er.push(e.message));p.on('console',m=>m.type()=='error'&&p.er.push(m.text()));await p.goto(U);await st(p,/Ваш ход/);return p};
 const st=(p,re,t=30000)=>p.waitForFunction(r=>new RegExp(r).test(document.getElementById('status').textContent),re.source,{timeout:t});
 const vis=(p,s)=>p.locator(s).isVisible();const mv=async(p,a,z)=>{await p.click(`[data-s=${a}]`);await p.click(`[data-s=${z}]`)};
 const run=async(n,dev)=>{const p=await make(dev),t=s=>`${n}: ${s}`,phone=n=='iphone';
@@ -31,4 +32,57 @@ const run=async(n,dev)=>{const p=await make(dev),t=s=>`${n}: ${s}`,phone=n=='iph
  ok(t('ошибок страницы нет'),!p.er.length,p.er.join('|'));ok(t('ширина'),await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  for(let i=0;i<3;i++){await crash();await p.waitForTimeout(i<2?60:0);if(i<2)await p.waitForFunction(k=>ws.length>k,await p.evaluate(()=>ws.length)-1);await p.waitForFunction(()=>!/Перезапускаю/.test(document.getElementById('status').textContent),null,{timeout:20000})}
  console.log('   ',n,'статус после трёх сбоев подряд:',await p.textContent('#status'));await p.context().close()};
-await Promise.all([run('ipad','iPad Pro 11 landscape'),run('iphone','iPhone 13')]);await b.close();console.log(bad?bad+' FAILED':'ALL OK')})().catch(e=>{console.log('CRASH',e.message);process.exit(1)})
+
+// ---- премувы ----
+// Ответ Lemma задаётся проверкой (release), а разрешённые ходы, шах и итог считает настоящий движок.
+const premoves=async(n,dev)=>{const p=await make(dev),t=s=>`${n}: ${s}`,cdp=await p.context().newCDPSession(p);p.setDefaultTimeout(15000);
+ const sq=s=>p.tap(`[data-s=${s}]`),two=async(a,z)=>{await sq(a);await sq(z)};
+ const count=()=>p.locator('#moves [data-n]').count(),pre=()=>p.locator('#board .pre').count(),last=()=>p.locator('#moves [data-n]').last().textContent();
+ const moves=k=>p.waitForFunction(k=>document.querySelectorAll('#moves [data-n]').length===k,k),think=()=>p.waitForFunction(()=>held.length===1&&/Движок/.test(document.getElementById('status').textContent));
+ const late=m=>p.evaluate(m=>{const {w,q}=held.shift();w.onmessage({data:{id:q.id,move:m}})},m),release=async m=>{await think();await late(m)}; // late: ответ, который странице уже не нужен
+ const turnOf=async()=>{await st(p,/Ваш ход|Вам шах/);await p.waitForTimeout(100)};
+ const fresh=async()=>{await p.click('#new');await moves(0);await p.evaluate(()=>{held.length=0;scrollTo(0,0)});await p.waitForTimeout(250)};
+ const first=async(a='e2',z='e4')=>{await fresh();await two(a,z);await think()};
+ const mid=async s=>{const b=await p.locator(`[data-s=${s}]`).boundingBox();return{x:b.x+b.width/2,y:b.y+b.height/2}};
+ const touch=(type,q)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:q?[q]:[]});
+ const slide=async(a,z)=>{for(let i=1;i<=4;i++)await touch('touchMove',{x:a.x+(z.x-a.x)*i/4,y:a.y+(z.y-a.y)*i/4})};
+ const drag=async(f,to)=>{await p.evaluate(()=>scrollTo(0,0));const a=await mid(f),z=await mid(to);await touch('touchStart',a);await slide(a,z);await touch('touchEnd')};
+ // настоящий ответ движка, без подмены
+ await two('e2','e4');await st(p,/Движок/);await two('g1','f3');await moves(3).catch(()=>{});await p.waitForTimeout(300);ok(t('премув сыгран после настоящего ответа движка'),await count()>=3&&(await p.locator('#moves [data-n="3"]').textContent())==='Nf3');
+ await p.evaluate(()=>window.hold=true);
+ await first();await two('g1','f3');const look=await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('[data-s=f3]'));return c.outlineStyle+' '+c.outlineWidth});
+ ok(t('поля премува: цвет и пунктирная рамка, без точек ходов'),await pre()===2&&look==='dashed 4px'&&await p.locator('#board .to').count()===0&&/премув/.test(await p.getAttribute('[data-s=f3]','aria-label')),look);
+ await p.screenshot({path:`${S}/pre-${n}.png`});await release('e7e5');await moves(3);await think();ok(t('премув касанием сыгран'),await last()==='Nf3'&&await pre()===0);
+ await first();await drag('g1','f3');ok(t('премув перетаскиванием пальцем выбран'),await pre()===2);await release('e7e5');await moves(3);ok(t('и сыгран'),await last()==='Nf3');
+ await first();await two('a1','a3');await release('e7e5');await turnOf();ok(t('невозможный премув убран'),await count()===2&&await pre()===0);await two('d2','d4');await think();ok(t('после этого игрок ходит сам'),await count()===3);
+ await first();await two('g1','f3');await sq('a5');ok(t('касание пустого поля отменяет премув'),await pre()===0);
+ await two('g1','f3');await sq('b1');ok(t('касание своей фигуры только отменяет премув'),await pre()===0&&await p.locator('#board .sel').count()===0);
+ await two('g1','f3');await drag('b1','c3');ok(t('перетаскивание по доске тоже только отменяет'),await pre()===0);await release('e7e5');await turnOf();ok(t('отменённый премув не играется'),await count()===2);
+ await first();await two('g1','f3');await p.click('#new');await p.waitForTimeout(300);const n0=await pre();await late('e7e5');await p.waitForTimeout(600);ok(t('новая партия сбрасывает премув'),n0===0&&await count()===0);
+ await first();await release('e7e5');await turnOf();await two('g1','f3');await think();await two('f1','c4');const had=await pre();await p.click('#prev');const n1=await pre();await p.click('#end');await release('b8c6');await turnOf();ok(t('просмотр старых ходов сбрасывает премув'),had===2&&n1===0&&await count()===4);
+ for(const [name,act] of [['отмена хода',()=>p.click('#undo')],['уход в настройки',async()=>{await p.click('[data-t=set]');await p.click('[data-t=play]')}],['вход в разбор',async()=>{await p.click('#review');await p.waitForTimeout(500);await p.click('[data-t=play]')}]]){
+  await first();await two('g1','f3');const h=await pre();await act();await p.waitForTimeout(300);ok(t(name+' сбрасывает премув'),h===2&&await pre()===0)}
+ await first();await release('e7e5');await turnOf();await two('g1','f3');await think();await two('f1','c4');await p.click('#quit');await p.click('#quit');ok(t('сдача сбрасывает премув'),await pre()===0);await late('b8c6');await p.waitForTimeout(600);ok(t('после сдачи ничего не играется'),await count()===3);
+ await first();await two('g1','f3');await p.evaluate(()=>{held.length=0;ws.at(-1).dispatchEvent(new ErrorEvent('error',{message:'проба',cancelable:true}))});const n2=await pre();await think();await release('e7e5');await turnOf();ok(t('перезапуск движка сбрасывает премув'),n2===0&&await count()===2);
+ await first();await sq('g1');await release('e7e5');await turnOf();await sq('f3');await think();ok(t('начатый выбор переживает ход Lemma'),await count()===3&&await last()==='Nf3');
+ await first();{await p.evaluate(()=>scrollTo(0,0));const a=await mid('g1'),z=await mid('f3');await touch('touchStart',a);await touch('touchMove',{x:a.x+12,y:a.y-12});await release('e7e5');await moves(2);await p.waitForTimeout(200);await slide(a,z);await touch('touchEnd');await think();ok(t('Lemma ответила во время перетаскивания: ход сделан'),await count()===3&&await last()==='Nf3')}
+ await first('b1','c3');await release('d7d5');await turnOf();await two('e2','e4');await think();await sq('c3');await sq('d1');ok(t('касание другой своей фигуры переносит выбор'),await pre()===0&&await p.getAttribute('[data-s=d1]','class').then(c=>/sel/.test(c)));await sq('d1');
+ await drag('c3','e4');const own=await pre();await release('d5e4');await moves(5);ok(t('премув на поле своей фигуры: взятие в ответ'),own===2&&await last()==='Nxe4');
+ await first('h2','h4');await release('g7g5');await turnOf();for(const [a,z,reply] of [['h4','g5','h7h6'],['g5','h6','g8f6']]){await two(a,z);await release(reply);await turnOf()}
+ await two('h6','h7');await think();await two('h7','h8');await release('h8g8');await moves(9);await think();ok(t('превращение в премуве: ферзь без окна выбора'),/h8=Q/.test(await last())&&/белые: ферзь/.test(await p.getAttribute('[data-s=h8]','aria-label'))&&!await vis(p,'#promo'),await last());
+ await first('f2','f3');await release('e7e5');await turnOf();await two('g2','g4');await think();await two('a2','a3');await release('d8h4');await st(p,/проиграли: мат/);await p.waitForTimeout(500);ok(t('Lemma дала мат: премув не играется'),await count()===4&&await pre()===0);
+ // пат даёт Lemma, играющая белыми (партия С. Лойда)
+ await p.click('[data-t=set]');await p.evaluate(()=>held.length=0);await p.selectOption('#side','b');await p.click('[data-t=play]');
+ const loyd='e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6'.split(' ');
+ for(let i=0;i<loyd.length;i+=2){await release(loyd[i]);await moves(i+1);if(i+1<loyd.length){await turnOf();await two(loyd[i+1].slice(0,2),loyd[i+1].slice(2));await think();if(i+2===loyd.length-1){await two('g7','g5');ok(t('перед патом премув выбран'),await pre()===2)}}}
+ await st(p,/пат/);await p.waitForTimeout(500);ok(t('Lemma дала пат: премув не играется'),await count()===19&&await pre()===0);
+ await p.click('[data-t=set]');await p.selectOption('#side','w');await p.click('[data-t=set]');await p.selectOption('#tc','3+2');await p.click('[data-t=play]');
+ const clock=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mathchess-1')).clk);
+ await first();await two('g1','f3');await p.waitForTimeout(1500);await release('e7e5');await moves(3);await think();const c=await clock();ok(t('часы: премув тратит только прошедшее время и получает добавку'),c.w>181500&&c.w<=182000,Math.round(c.w));
+ await two('f1','c4');const h=await pre();await p.evaluate(()=>window.skew=600000);await st(p,/у Lemma вышло время/);ok(t('падение флага сбрасывает премув'),h===2&&await pre()===0);await late('b8c6');await p.waitForTimeout(600);ok(t('после флага премув не играется'),await count()===3);
+ await p.click('[data-t=set]');await p.selectOption('#tc','');ok(t('выключатель включён по умолчанию'),await p.isChecked('#premoves'));await p.uncheck('#premoves');await p.click('[data-t=play]');
+ await first();await two('g1','f3');ok(t('выключено: премув не выбирается'),await pre()===0);await release('e7e5');await turnOf();ok(t('выключено: ход остаётся за игроком'),await count()===2);
+ await p.reload();await turnOf();await p.click('[data-t=set]');ok(t('выключатель запоминается'),!await p.isChecked('#premoves'));await p.check('#premoves');await p.click('[data-t=play]');await p.evaluate(()=>window.hold=true);
+ await first();await two('g1','f3');ok(t('включено снова: премув выбирается'),await pre()===2);
+ ok(t('премувы: ошибок страницы нет'),!p.er.length,p.er.join('|'));await p.context().close()};
+const D=[['ipad','iPad Pro 11 landscape'],['iphone','iPhone 13']];await Promise.all(D.map(d=>run(...d)));await Promise.all(D.map(d=>premoves(...d)));await b.close();console.log(bad?bad+' FAILED':'ALL OK')})().catch(e=>{console.log('CRASH',e.stack);process.exit(1)})
