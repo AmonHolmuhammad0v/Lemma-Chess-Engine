@@ -4,6 +4,7 @@
 |---|---|---|
 | Доска | `#board`, 64 кнопки | `layout`, `draw`, `tryMove` |
 | Выбор превращения | `#promo` | `tryMove` |
+| Премув | `#board .pre`, `#premoves` | `waiting`, `unpre`, `sync` |
 | Часы | `#ctop`, `#cbot` | `tick`, `press`, `setClock` |
 | Меню | `#menu` | `open`, `panes` |
 | Кнопки партии и просмотра | `#tools` | `go` и обработчики кнопок |
