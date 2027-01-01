@@ -111,5 +111,18 @@ def groups():
     return f.svg("Потеря точности и потеря силы без каждой из 12 групп признаков")
 
 
+def slopes():
+    """Наклон калибровки версии 1.4: research/article/calibration.txt и М, 32.4."""
+    import re
+    cal = {m[1]: (float(m[2]), float(m[3])) for m in re.finditer(r"контроль (\w), веса 1\.4:.*наклон ([\d.]+) ± ([\d.]+)", (ROOT / "research/article/calibration.txt").read_text())}
+    rows = [(f"Партии с собой, контроль {c}", *cal[c]) for c in "ACD"] + [("Все чужие движки", .83, .07), ("Fruit и Glaurung", .92, .07), ("Stockfish ограниченной силы", .49, .11)]
+    f = Fig(560, 225, (205, 8, 495, 180), (.3, 1.2), (0, 6))
+    for v in (.4, .6, .8, 1, 1.2): f.line(f.x(v), 8, f.x(v), 180, MUTED if v == 1 else GRID, 1.5 if v == 1 else 1); f.text(f.x(v), 197, ru(v, 1))
+    f.text(350, 217, "Наклон b; верная модель – 1")
+    for i, (n, m, e) in enumerate(rows):
+        y = 22 + i * 28; f.text(195, y + 4, n, "end", INK); f.line(f.x(m - e), y, f.x(m + e), y, BLUE, 2); f.dot(f.x(m), y); f.text(552, y + 4, ru(m, 2), "end", INK)
+    return f.svg("Наклон калибровки на своих и чужих партиях")
+
+
 t, n = tournament()
-print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "groups": groups(), "tournament": t, "games": n}))
+print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "groups": groups(), "slopes": slopes(), "tournament": t, "games": n}))

@@ -7,7 +7,7 @@ const katex = require('katex'), { chromium } = require('playwright');
 const kdir = path.dirname(require.resolve('katex/dist/katex.min.css'));
 const name = process.argv[2] || 'lemma-math';
 let src = fs.readFileSync(path.join(__dirname, name + '.src.html'), 'utf8');
-if (name === 'lemma-paper') {  // рисунки и таблица турнира считаются из data/
+if (name === 'lemma-paper' || name === 'lemma-article') {  // рисунки и таблица турнира считаются из data/
   const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8'));
   const figs = JSON.parse(require('child_process').execFileSync('python3', [path.join(__dirname, 'figures.py')], { maxBuffer: 1e8 }));
   Object.assign(figs, read('paper.tournament.json'));
