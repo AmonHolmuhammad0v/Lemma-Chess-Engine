@@ -473,6 +473,20 @@ z37 = R37.normal(size=(2, 400000)) > 1.96
 check("утв. 54: ложное принятие не чаще 2,5%", (z37[0] & (R37.normal(size=400000) + 9 > 1.96)).mean() < .0258 and (z37[0] & z37[1]).mean() < .0258)
 check("(62): разложение на контроле C", abs(8596 / 235889 * -.003735 + 227293 / 235889 * -.000067 + .000201) < 1e-6)
 
+# Раздел 38: потеря без группы, Спирмен, возрастающее преобразование
+R38 = np.random.default_rng(3800); ok56 = True
+for _ in range(50):
+    A = R38.normal(size=(20, 7)); H = A.T @ A; w = R38.normal(size=7); g, r_ = np.arange(3), np.arange(3, 7)
+    d = np.zeros(7); d[g] = -w[g]; simple = d @ H @ d / 2; d[r_] = -np.linalg.solve(H[np.ix_(r_, r_)], H[np.ix_(r_, g)] @ d[g]); best = d @ H @ d / 2
+    ok56 &= np.isclose(best, w[g] @ np.linalg.solve(np.linalg.inv(H)[np.ix_(g, g)], w[g]) / 2) and best <= simple + 1e-9
+H = np.array([[2., 1], [1, 2]]); check("утв. 56, формула (63)", ok56 and np.isclose(.5 / np.linalg.inv(H)[0, 0], .75) and H[0, 0] / 2 == 1)
+import itertools
+rho38 = lambda a, b: 1 - 6 * sum((x - y) ** 2 for x, y in zip(a, b)) / (len(a) * (len(a) ** 2 - 1))
+q38 = np.array([rho38(range(7), p) for p in itertools.permutations(range(7))]); check("утв. 57: среднее 0, дисперсия 1/(n-1) по всем перестановкам", abs(q38.mean()) < 1e-12 and np.isclose(q38.var(), 1 / 6))
+check("(64): rho P2 = 0,895", round(rho38([1, 2, 4, 3, 5, 9, 7, 8, 10, 6, 11, 12], [1, 5, 2, 3, 4, 7, 10, 8, 9, 6, 12, 11]), 3) == .895)
+z38 = R38.normal(size=(200, 6, 6, 6)); mm = lambda z: z.max(3).min(2)
+check("утв. 58: возрастающая замена не меняет лучший ход", (mm(z38).argmax(1) == mm(z38 ** 3 + z38).argmax(1)).all())
+
 # Числовые примеры из документа
 elo = lambda x: 400 * math.log10(x / (1 - x))
 check("матч +176 =111 -113: 55 Эло", round(elo((176 + 111 / 2) / 400)) == 55)

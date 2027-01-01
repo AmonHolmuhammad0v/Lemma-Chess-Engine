@@ -91,5 +91,25 @@ def tournament():
     return "".join(f"<tr><td>{o.replace('-', ' ')}</td>{cells[o]}</tr>" for o in ru_opp), str(total)
 
 
+def groups():
+    """P2: потеря точности и потеря силы без каждой группы. По горизонтали логарифмическая шкала."""
+    C = json.load(open(ROOT / "research/P2/confirm.json")); lg = math.log10; el = lambda p: 400 * lg(p / (1 - p))
+    names = ["проходные", "таблицы полей фигур", "подвижность", "угрозы", "право хода", "атака на короля", "пара слонов", "укрытие короля", "пешечная структура", "таблицы короля", "ладьи", "форпосты"]
+    put = {0: (-10, -9, "end"), 1: (-10, 17, "end"), 2: (-10, -9, "end"), 3: (10, 16, "start"), 4: (-10, 16, "end"), 5: (-26, -54, "end"), 6: (14, 16, "start"), 7: (-26, -38, "end"),
+           8: (-22, -20, "end"), 9: (10, 16, "start"), 10: (8, 18, "start"), 11: (-10, -9, "end")}    # место подписи; у трёх близких точек - с выноской
+    f = Fig(560, 330, (50, 10, 545, 280), (lg(7), lg(600)), (-15, 85))
+    for v in (0, 20, 40, 60, 80): f.line(50, f.y(v), 545, f.y(v), MUTED if v == 0 else GRID); f.text(43, f.y(v) + 4, sg(v), "end")
+    for v in (10, 20, 50, 100, 200, 500): f.line(f.x(lg(v)), 10, f.x(lg(v)), 280); f.text(f.x(lg(v)), 297, str(v))
+    f.text(297, 320, "Рост ошибки без группы, × 0,00001 (логарифмическая шкала)"); f.text(56, 20, "Потеря силы, Эло", "start")
+    for j in range(12):
+        d, s, m, e = 1e5 * C["dL"][j], 196e3 * C["sL"][j], C["score"][j], 1.96 * C["se"][j]; x, y = f.x(lg(d)), f.y(el(m))
+        f.line(f.x(lg(d - s)), y, f.x(lg(d + s)), y, BLUE, 1, 'opacity=".45"'); f.line(x, f.y(el(m - e)), x, f.y(el(m + e)), BLUE, 1, 'opacity=".45"')
+    for j in range(12):
+        x, y = f.x(lg(1e5 * C["dL"][j])), f.y(el(C["score"][j])); dx, dy, a = put.get(j, (10, -9, "start"))
+        if j in (5, 7, 8): f.line(x, y, x + dx + 3, y + dy - 4, MUTED, .8)
+        f.dot(x, y); f.text(x + dx, y + dy, names[j], a, INK)
+    return f.svg("Потеря точности и потеря силы без каждой из 12 групп признаков")
+
+
 t, n = tournament()
-print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "tournament": t, "games": n}))
+print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "groups": groups(), "tournament": t, "games": n}))
