@@ -46,7 +46,7 @@ const premoves=async(n,dev)=>{const p=await make(dev),t=s=>`${n}: ${s}`,cdp=awai
  const mid=async s=>{const b=await p.locator(`[data-s=${s}]`).boundingBox();return{x:b.x+b.width/2,y:b.y+b.height/2}};
  const touch=(type,q)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:q?[q]:[]});
  const slide=async(a,z)=>{for(let i=1;i<=4;i++)await touch('touchMove',{x:a.x+(z.x-a.x)*i/4,y:a.y+(z.y-a.y)*i/4})};
- const drag=async(f,to)=>{await p.evaluate(()=>scrollTo(0,0));const a=await mid(f),z=await mid(to);await touch('touchStart',a);await slide(a,z);await touch('touchEnd')};
+ const drag=async(f,to)=>{await p.evaluate(()=>scrollTo(0,0));const a=await mid(f),z=await mid(to);await touch('touchStart',a);await slide(a,z);await touch('touchEnd');await p.waitForTimeout(80)}; // 80 мс: быстрее человек не коснётся
  // настоящий ответ движка, без подмены
  await two('e2','e4');await st(p,/Движок/);await two('g1','f3');await moves(3).catch(()=>{});await p.waitForTimeout(300);ok(t('премув сыгран после настоящего ответа движка'),await count()>=3&&(await p.locator('#moves [data-n="3"]').textContent())==='Nf3');
  await p.evaluate(()=>window.hold=true);
@@ -56,8 +56,7 @@ const premoves=async(n,dev)=>{const p=await make(dev),t=s=>`${n}: ${s}`,cdp=awai
  await first();await drag('g1','f3');ok(t('премув перетаскиванием пальцем выбран'),await pre()===2);await release('e7e5');await moves(3);ok(t('и сыгран'),await last()==='Nf3');
  await first();await two('a1','a3');await release('e7e5');await turnOf();ok(t('невозможный премув убран'),await count()===2&&await pre()===0);await two('d2','d4');await think();ok(t('после этого игрок ходит сам'),await count()===3);
  await first();await two('g1','f3');await sq('a5');ok(t('касание пустого поля отменяет премув'),await pre()===0);
- await two('g1','f3');await sq('b1');ok(t('касание своей фигуры только отменяет премув'),await pre()===0&&await p.locator('#board .sel').count()===0);
- await two('g1','f3');await drag('b1','c3');ok(t('перетаскивание по доске тоже только отменяет'),await pre()===0);await release('e7e5');await turnOf();ok(t('отменённый премув не играется'),await count()===2);
+ await two('g1','f3');await drag('b1','c3');ok(t('перетаскивание добавляет второй премув'),await pre()===4);await sq('e5');ok(t('касание пустого поля отменяет всю очередь'),await pre()===0&&/белые: конь/.test(await p.getAttribute('[data-s=g1]','aria-label')));await release('e7e5');await turnOf();ok(t('отменённый премув не играется'),await count()===2);
  await first();await two('g1','f3');await p.click('#new');await p.waitForTimeout(300);const n0=await pre();await late('e7e5');await p.waitForTimeout(600);ok(t('новая партия сбрасывает премув'),n0===0&&await count()===0);
  await first();await release('e7e5');await turnOf();await two('g1','f3');await think();await two('f1','c4');const had=await pre();await p.click('#prev');const n1=await pre();await p.click('#end');await release('b8c6');await turnOf();ok(t('просмотр старых ходов сбрасывает премув'),had===2&&n1===0&&await count()===4);
  for(const [name,act] of [['отмена хода',()=>p.click('#undo')],['уход в настройки',async()=>{await p.click('[data-t=set]');await p.click('[data-t=play]')}],['вход в разбор',async()=>{await p.click('#review');await p.waitForTimeout(500);await p.click('[data-t=play]')}]]){
@@ -68,6 +67,18 @@ const premoves=async(n,dev)=>{const p=await make(dev),t=s=>`${n}: ${s}`,cdp=awai
  await first();{await p.evaluate(()=>scrollTo(0,0));const a=await mid('g1'),z=await mid('f3');await touch('touchStart',a);await touch('touchMove',{x:a.x+12,y:a.y-12});await release('e7e5');await moves(2);await p.waitForTimeout(200);await slide(a,z);await touch('touchEnd');await think();ok(t('Lemma ответила во время перетаскивания: ход сделан'),await count()===3&&await last()==='Nf3')}
  await first('b1','c3');await release('d7d5');await turnOf();await two('e2','e4');await think();await sq('c3');await sq('d1');ok(t('касание другой своей фигуры переносит выбор'),await pre()===0&&await p.getAttribute('[data-s=d1]','class').then(c=>/sel/.test(c)));await sq('d1');
  await drag('c3','e4');const own=await pre();await release('d5e4');await moves(5);ok(t('премув на поле своей фигуры: взятие в ответ'),own===2&&await last()==='Nxe4');
+ // очередь
+ const Q=[['g1','f3'],['f3','g5'],['f1','c4'],['d2','d3'],['b1','c3'],['a2','a3']],label=s=>p.getAttribute(`[data-s=${s}]`,'aria-label');
+ await first();for(const m of Q)await two(...m);
+ ok(t('шесть премувов: фигуры стоят по очереди, есть номера'),/конь, премув 2/.test(await label('g5'))&&!/конь/.test(await label('f3'))&&await p.getAttribute('[data-s=c4]','data-n')==='3',await label('g5'));
+ await p.screenshot({path:`${S}/queue-${n}.png`});await two('h2','h3');ok(t('седьмой не принимается'),await p.locator('#board [data-n]').count()===6&&!/премув/.test(await label('h3')));
+ for(const [i,r] of ['e7e5','a7a6','b7b6','c7c6','d7d6','g7g6'].entries()){await release(r);await moves(3+2*i)}
+ await think();const all=(await p.locator('#moves [data-n]').allTextContents()).filter((x,i)=>i%2===0).join(' ');ok(t('все шесть сыграны по порядку'),all==='e4 Nf3 Ng5 Bc4 d3 Nc3 a3'&&await pre()===0,all);
+ await first();await two('g1','f3');await two('a1','a3');await two('d2','d4');await release('e7e5');await moves(3);ok(t('невозможный дальше в очереди пока ждёт'),await pre()===4);await release('b8c6');await turnOf();ok(t('невозможный убирает всю оставшуюся очередь'),await count()===4&&await pre()===0&&/белые: пешка/.test(await label('d2')));
+ await first();await two('a2','a3');await two('e4','e5');await release('d7d5');await moves(3);await release('d5e4');await turnOf();ok(t('фигуру съели: её премув убран'),await count()===4&&await pre()===0&&/чёрные: пешка/.test(await label('e4')));
+ await first();await two('g1','f3');await two('f3','g5');await p.click('#new');await p.waitForTimeout(300);ok(t('новая партия сбрасывает очередь'),await pre()===0&&/белые: конь/.test(await label('g1'))&&!/конь/.test(await label('g5')));await late('e7e5');
+ await first();await two('g1','f3');await two('d2','d3');await two('g2','g3');await sq('b1');await release('e7e5');await moves(3);await think();await sq('c3');
+ {const n3=await p.evaluate(()=>['d3','g3','c3'].map(s=>document.querySelector(`[data-s=${s}]`).dataset.n||'-').join(' '));ok(t('выбор до ответа Lemma не стирает очередь: два прежних и новый c3'),n3==='1 2 3',n3)}
  await first('h2','h4');await release('g7g5');await turnOf();for(const [a,z,reply] of [['h4','g5','h7h6'],['g5','h6','g8f6']]){await two(a,z);await release(reply);await turnOf()}
  await two('h6','h7');await think();await two('h7','h8');await release('h8g8');await moves(9);await think();ok(t('превращение в премуве: ферзь без окна выбора'),/h8=Q/.test(await last())&&/белые: ферзь/.test(await p.getAttribute('[data-s=h8]','aria-label'))&&!await vis(p,'#promo'),await last());
  await first('f2','f3');await release('e7e5');await turnOf();await two('g2','g4');await think();await two('a2','a3');await release('d8h4');await st(p,/проиграли: мат/);await p.waitForTimeout(500);ok(t('Lemma дала мат: премув не играется'),await count()===4&&await pre()===0);

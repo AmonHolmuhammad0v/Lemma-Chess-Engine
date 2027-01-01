@@ -22,6 +22,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
 #board .sel{background-image:linear-gradient(#f2c14edd,#f2c14edd)}
 #board .hint{box-shadow:inset 0 0 0 5px #1d7d74}
 #board .pre{background-image:linear-gradient(#3b7dd8b3,#3b7dd8b3);outline:4px dashed #0d2c57;outline-offset:-5px}
+#board .pre[data-n]::before{content:attr(data-n);position:absolute;top:2px;right:2px;z-index:2;padding:0 .3em;border-radius:.7em;background:#0d2c57;color:#fff;font:700 12px/1.4 'Alegreya Sans',sans-serif;pointer-events:none}
 #board .check{background-image:radial-gradient(#e0182d 20%,#e0182d00 75%)}
 #board .to::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#3d102288}
 #board .to.has::after{inset:4%;background:none;border:5px solid #3d102288}
@@ -127,7 +128,7 @@ main{--a:14px;--m:62px;--p:280px;--g:14px}#games{flex:1 1 0;min-height:260px}#gl
 <label>Дебют движка<select id="book"><option value="0">Разные</option><option value="1">Гамбиты</option><option value="-1">Без книги</option></select></label>
 <label>Часы<select id="tc"><option value="">Без часов</option><option value="1+0">1 мин</option><option value="3+2">3 мин + 2 с</option><option value="5+0">5 мин</option><option value="10+0">10 мин</option><option value="15+10">15 мин + 10 с</option><option value="30+0">30 мин</option></select></label></div>
 <label class="tick"><input type="checkbox" id="show">Показывать оценку позиции</label>
-<label class="tick"><input type="checkbox" id="premoves">Премувы (ход заранее)</label>
+<label class="tick"><input type="checkbox" id="premoves">Премувы (до 6 ходов заранее)</label>
 <button id="fresh" class="main">Начать новую партию</button>
 </div>
 <div id="games" hidden><p id="score"></p><div id="glist"></div>
@@ -136,7 +137,7 @@ main{--a:14px;--m:62px;--p:280px;--g:14px}#games{flex:1 1 0;min-height:260px}#gl
 <p>Lemma – шахматный движок с открытой математикой. Он работает прямо на вашем устройстве, поэтому интернет для игры не нужен.</p>
 <h2>Партия</h2><p>Коснитесь фигуры и поля или перетащите её. Смена цвета начинает новую партию, остальные настройки действуют сразу.</p>
 <p>Чтобы сдаться, дважды нажмите флаг.</p>
-<h2>Премувы</h2><p>Пока Lemma думает, выберите следующий ход заранее: если он окажется возможным, то сыграется сам (пешка превратится в ферзя), а касание доски отменит его. Чтобы заранее побить на поле, где стоит ваша фигура, перетащите туда другую.</p>
+<h2>Премувы</h2><p>Пока Lemma думает, можно выбрать до 6 своих ходов вперёд: они сыграются по очереди, пешка превратится в ферзя. Невозможный ход убирает всю оставшуюся очередь, а касание пустого поля (когда фигура не выбрана) отменяет её целиком. Чтобы заранее побить на поле, где стоит ваша фигура, перетащите туда другую.</p>
 <h2>Часы</h2><p>Первый ход каждой стороны не тратит время. Часы стоят в разборе, в настройках, в справке и когда приложение свёрнуто. Отмена хода возвращает время.</p>
 <h2>Партии</h2><p>Каждая партия сохраняется сама, последние 500. Они хранятся только на этом устройстве: если удалить приложение или данные браузера, они пропадут. Поэтому иногда копируйте их в заметки. Вставленные чужие партии в список не попадают.</p>
 <h2>Оценка</h2><p>Включается в настройках. В «Данных движка» под ней видны лучший ход, вариант, глубина и скорость поиска.</p>
@@ -182,7 +183,8 @@ const LEVELS=[{d:2,t:120},{d:2,t:50},{d:3,t:20},{ms:300,solo:1},{ms:3000}] // so
 const K=0.006281 // из подбора весов: ожидаемый результат = 1/(1+exp(-K·оценка))
 let g={moves:[],side:'w',level:1,flip:false,show:false,book:0,review:false,tc:'',clk:null,flag:'',quit:'',premoves:true} // flag - у кого упал флаг, quit - кто сдался
 let st=null,sel='',tip='',busy=false,ready=false,job=0,slide=false,drag=null,moved=false
-let pre=null,eaten=false // премув {from,to}; eaten - касание ушло на его отмену
+let pre=[] // очередь премувов {from,to}, не больше PRE
+const PRE=6
 
 // ---- движок в фоновом потоке ----
 // Два движка: многопоточный (файлы рядом с сайтом, нужна общая память) и запасной однопоточный внутри страницы.
@@ -302,12 +304,14 @@ async function sync(){
   const t=++turn;pend=true;save();busy=false;tip='';view=null
   const a=await ask({});if(t!==turn)return
   pend=false;st=parse(a.state);if(g.flag)st.result=flagged();else if(g.quit)st.result='resign';record()
-  const p=pre;pre=null;if(sel&&(st.result||g.review||!own(sel)))sel='' // выбор переживает ход Lemma, пока фигура на месте
+  // Первый премув играется, только если есть в свежем списке ходов движка; иначе очередь пропадает целиком.
+  if(st.result||g.review)pre=[]
+  let m='';if(pre.length&&mine()){m=st.legal.find(x=>x.startsWith(pre[0].from+pre[0].to));if(!m)pre=[]}
+  trim();if(sel&&(st.result||g.review||!own(sel)))sel='' // выбор переживает ход Lemma, пока фигура на месте
   draw()
   if(g.review)return analyse()
   if(st.result){if(g.show)$('evt').textContent='Партия окончена';return}
-  if(p&&mine()){ // премув: играется, только если есть в свежем списке ходов движка; превращение - всегда в ферзя
-    const m=st.legal.find(x=>x.startsWith(p.from+p.to));if(m)return play(m.length>4?p.from+p.to+'q':m,true)}
+  if(m){const{from,to}=pre.shift(),keep=sel;play(m.length>4?from+to+'q':m,true);sel=keep;return} // превращение - всегда в ферзя
   if(!mine()){
     busy=true;draw()
     const L=LEVELS[g.level],start=Date.now()
@@ -462,17 +466,16 @@ function draw(){
   if(!st)return
   tick()
   if(g.review){const e=known()[seen()];tip=e?e.best:''}
-  const at=squares(),n=seen(),live=view===null,last=g.moves[n-1]||'',w=st.fen.split(' ')[1]==='w',to=sel&&mine()?st.legal.filter(m=>m.startsWith(sel)).map(m=>m.slice(2,4)):[]
+  const at=ahead(),n=seen(),live=view===null,last=g.moves[n-1]||'',w=st.fen.split(' ')[1]==='w',to=sel&&mine()?st.legal.filter(m=>m.startsWith(sel)).map(m=>m.slice(2,4)):[]
   const all=Object.keys(cells)
   all.forEach((s,i)=>{const b=cells[s],p=at[s],k=b.classList
     k.toggle('last',!!last&&(s===last.slice(0,2)||s===last.slice(2,4)));k.toggle('sel',s===sel)
-    k.toggle('pre',!!pre&&(s===pre.from||s===pre.to));k.toggle('to',to.includes(s));k.toggle('has',!!p);k.toggle('hint',!!tip&&(s===tip.slice(0,2)||s===tip.slice(2,4)))
+    k.toggle('to',to.includes(s));k.toggle('hint',!!tip&&(s===tip.slice(0,2)||s===tip.slice(2,4)))
     k.toggle('check',p===(st.fens[n].split(' ')[1]==='w'?'K':'k')&&/[+#]/.test(st.san[n-1]||''))
-    b.innerHTML=(p?`<svg><use href="#p${p}"/></svg>`:'')+(i>55?`<i class="f">${s[0]}</i>`:'')+(i%8?'':`<i class="r">${s[1]}</i>`)
-    b.ariaLabel=s+(p?`, ${p<'a'?'белые':'чёрные'}: ${NAMES[p.toLowerCase()]}`:'')+(k.contains('pre')?', премув':'')})
+    paint(s,i,p)})
   if(drag){const v=own(drag.s)&&cells[drag.s].querySelector('svg') // доска перерисована во время перетаскивания
     if(v){drag.v=v;if(moved){v.classList.add('drag');v.style.transform=drag.t}}else{cells[drag.s].style.zIndex='';drag=null}}
-  if(slide&&last&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  if(slide&&last&&!pre.some(m=>[m.from,m.to].includes(last.slice(2,4)))&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
     const a=cells[last.slice(0,2)].getBoundingClientRect(),z=cells[last.slice(2,4)],b=z.getBoundingClientRect()
     z.style.zIndex=4
     z.querySelector('svg').animate([{transform:`translate(${a.x-b.x}px,${a.y-b.y}px)`},{transform:'none'}],{duration:180,easing:'ease-out'}).onfinish=()=>z.style.zIndex=''}
@@ -499,14 +502,24 @@ const grow=new ResizeObserver(()=>{if(g.review&&st)panel()});grow.observe($('gra
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(g))}catch{}}
 
 // ---- управление: касание, перетаскивание, клавиатура ----
-const own=s=>{const p=squares()[s];return p&&(p<'a')===(g.side==='w')}
+// Доска «после очереди»: страница только переставляет свои фигуры, правил не знает.
+function step(at,{from,to}){let p=at[from];if(!p||(p<'a')!==(g.side==='w'))return false
+  if(p.toLowerCase()==='p'&&(to[1]==='8'||to[1]==='1'))p=p==='P'?'Q':'q'
+  delete at[from];at[to]=p;return true}
+function ahead(){const at=squares();for(const m of pre)if(!step(at,m))break;return at}
+function trim(){const at=squares(),i=pre.findIndex(m=>!step(at,m));if(i>=0)pre.length=i} // фигуры уже нет - дальше играть нечего
+const own=s=>{const p=ahead()[s];return p&&(p<'a')===(g.side==='w')}
 const can=()=>!pend&&!g.review&&view===null&&mine()&&!busy&&$('promo').hidden
 // Премув выбирается, пока Lemma думает. Разрешённых ходов ещё нет, поэтому поля не подсказываем.
 const waiting=()=>g.premoves&&busy&&!g.review&&view===null&&tab==='play'&&$('promo').hidden
-function unpre(){pre=null // только снимает выделение: перерисовывать доску можно не всегда
-  for(const s in cells){const b=cells[s];if(b.classList.contains('pre')){b.classList.remove('pre');b.ariaLabel=b.ariaLabel.replace(', премув','')}}}
-board.addEventListener('pointerdown',e=>{const b=e.target.closest('button');moved=eaten=false;if(!b||e.button)return
-  if(pre){unpre();eaten=true;return}
+function unpre(){if(!pre.length)return
+  pre=[];const at=squares() // вернуть фигуры на настоящие места; полный draw() отсюда звать можно не всегда
+  Object.keys(cells).forEach((s,i)=>paint(s,i,at[s]))}
+function paint(s,i,p){const b=cells[s],n=pre.map((m,j)=>m.to===s?j+1:0).filter(Boolean).join(' '),on=pre.some(m=>m.from===s||m.to===s)
+  b.classList.toggle('pre',on);b.classList.toggle('has',!!p);if(n)b.dataset.n=n;else delete b.dataset.n
+  b.innerHTML=(p?`<svg><use href="#p${p}"/></svg>`:'')+(i>55?`<i class="f">${s[0]}</i>`:'')+(i%8?'':`<i class="r">${s[1]}</i>`)
+  b.ariaLabel=s+(p?`, ${p<'a'?'белые':'чёрные'}: ${NAMES[p.toLowerCase()]}`:'')+(on?', премув'+(n?' '+n:''):'')}
+board.addEventListener('pointerdown',e=>{const b=e.target.closest('button');moved=false;if(!b||e.button)return
   if(!can()&&!waiting())return
   const s=b.dataset.s
   if(own(s)){const was=sel===s;sel=s;draw();const v=b.querySelector('svg');drag={s,was,v,x:e.clientX,y:e.clientY};b.style.zIndex=6;try{board.setPointerCapture(e.pointerId)}catch{}}})
@@ -516,7 +529,7 @@ const over=(x,y)=>{const r=board.getBoundingClientRect(),c=Math.floor((x-r.x)/r.
 let handled=false
 board.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;cells[d.s].style.zIndex='';handled=true;setTimeout(()=>handled=false,50)
   if(moved){const s=over(e.clientX,e.clientY)
-    if(waiting()){if(s&&s!==d.s)pre={from:d.s,to:s};sel='';draw()}
+    if(waiting()){if(s&&s!==d.s&&pre.length<PRE)pre.push({from:d.s,to:s});sel='';draw()}
     else if(!s||!can()||!tryMove(d.s,s,false))draw();else if(!$('promo').hidden)draw()}
   else if(d.was){sel='';draw()}})
 // Safari принимает два быстрых касания за «приблизить», поэтому касание доски превращаем в щелчок сами.
@@ -528,10 +541,12 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable&&!
 document.addEventListener('dblclick',e=>e.preventDefault())
 board.addEventListener('pointercancel',()=>{if(drag){cells[drag.s].style.zIndex='';drag=null;draw()}})
 board.addEventListener('click',e=>{if(handled){handled=false;return}
-  if(eaten){eaten=false;return}
   const b=e.target.closest('button');if(!b)return;const s=b.dataset.s
-  if(pre)return unpre()
-  if(waiting()){if(sel&&s!==sel&&!own(s)){pre={from:sel,to:s};sel=''}else sel=own(s)&&s!==sel?s:'';return draw()}
+  if(waiting()){
+    if(sel&&s!==sel&&!own(s)){if(pre.length<PRE)pre.push({from:sel,to:s});sel=''}
+    else if(own(s))sel=s!==sel?s:'' // при полной очереди фигура выбирается, но ход не добавится: иначе лишнее касание стёрло бы всё
+    else unpre() // пустое или чужое поле без выбранной фигуры - отмена всей очереди
+    return draw()}
   if(!can())return
   if(sel&&tryMove(sel,s,true))return
   sel=own(s)&&s!==sel?s:'';draw()})

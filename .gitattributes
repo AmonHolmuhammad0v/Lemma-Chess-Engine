@@ -1,0 +1,7 @@
+# Lemma, шахматный движок. Copyright (C) 2026 deserve
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Собранные файлы: GitHub не считает их в доле языков. На движок, сайт и сборку не влияет.
+web/lemma.html linguist-generated
+web/build/** linguist-generated
+web/site/** linguist-generated
+src/book_data.h linguist-generated
