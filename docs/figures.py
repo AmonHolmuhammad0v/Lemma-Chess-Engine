@@ -124,5 +124,41 @@ def slopes():
     return f.svg("Наклон калибровки на своих и чужих партиях")
 
 
+def reliability():
+    """Обещание модели и результат по десяти интервалам, контроль D: research/article/reliability.json."""
+    rows = json.load(open(ROOT / "research/article/reliability.json"))["D"]; n = sum(q[0] for q in rows)
+    f = Fig(560, 400, (70, 10, 540, 290), (0, 1), (0, 1))
+    for v in (0, .2, .4, .6, .8, 1): f.line(70, f.y(v), 540, f.y(v)); f.text(62, f.y(v) + 4, ru(v, 1), "end"); f.text(f.x(v), 388, ru(v, 1))
+    f.line(f.x(0), f.y(0), f.x(1), f.y(1), MUTED, 1.2, 'stroke-dasharray="5 4"'); f.text(f.x(.66), f.y(.58), "верная модель", "start")
+    for c, x, y, e in rows:
+        f.line(f.x(x), f.y(y - e), f.x(x), f.y(y + e), BLUE, 2); f.dot(f.x(x), f.y(y))
+    f.line(70, 372, 540, 372, MUTED)
+    for i, (c, *_) in enumerate(rows):
+        h = 50 * c / max(q[0] for q in rows); x0 = f.x(i / 10) + 2; w = f.x(.1) - f.x(0) - 4
+        f.b.append(f'<rect x="{x0:.1f}" y="{372 - h:.1f}" width="{w:.1f}" height="{h:.1f}" rx="2" fill="{BLUE}" opacity=".35"/>'); f.text(x0 + w / 2, 372 - h - 4, f"{100 * c / n:.0f}%")
+    f.text(76, 22, "Средний результат в партиях", "start"); f.text(534, 284, "обещание модели p", "end"); f.text(62, 360, "Доля", "end"); f.text(62, 372, "позиций", "end")
+    return f.svg("Обещанный и настоящий результат на контроле D по десяти интервалам")
+
+
+def scheme():
+    """Схема исследования: откуда данные, что подбирается и какие три проверки."""
+    f = Fig(560, 300, (0, 0, 560, 300), (0, 1), (0, 1))
+    def box(x, y, w, h, lines, fill="#fff", edge=MUTED):
+        f.b.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{fill}" stroke="{edge}"/>')
+        for i, q in enumerate(lines): f.b.append(f'<text x="{x + w / 2}" y="{y + h / 2 + 4 + 14 * (i - (len(lines) - 1) / 2):.1f}" text-anchor="middle" fill="{INK}"' + (' font-weight="bold"' if i == 0 else "") + f'>{q}</text>')
+    def arrow(x1, y1, x2, y2):
+        f.line(x1, y1, x2, y2, MUTED, 1.3); d = math.atan2(y2 - y1, x2 - x1)
+        f.b.append(f'<polygon fill="{MUTED}" points="{x2},{y2} ' + " ".join(f"{x2 - 8 * math.cos(d + s):.1f},{y2 - 8 * math.sin(d + s):.1f}" for s in (.4, -.4)) + '"/>')
+    box(8, 20, 158, 66, ["Партии с собой", "34 956 партий", "693 625 позиций"]); box(201, 20, 158, 66, ["Подбор весов", "минимум ошибки (2)", "510 весов"]); box(394, 20, 158, 66, ["Оценка", "E и вероятность p", "по формуле (1)"])
+    arrow(166, 53, 201, 53); arrow(359, 53, 394, 53)
+    f.line(473, 86, 473, 120, MUTED, 1.3); f.line(87, 120, 473, 120, MUTED, 1.3)
+    for x in (87, 280, 473): arrow(x, 120, x, 146)
+    B = "#eef3fa"
+    box(8, 146, 158, 134, ["1. Предсказание", "новые партии,", "не бывшие в подборе:", "3 × 12 000 с собой,", "3120 с чужими движками", "P1, P3, раздел 5"], B, BLUE)
+    box(201, 146, 158, 134, ["2. Сила", "матчи двух версий:", "38 000 партий,", "12 версий без одной", "группы признаков", "P1, P2, P3, раздел 6"], B, BLUE)
+    box(394, 146, 158, 134, ["3. Смысл", "какие веса видны", "данным; 11 прогнозов", "из учебника;", "конь и фаза игры", "P3, P4, раздел 7"], B, BLUE)
+    return f.svg("Схема: партии с собой, подбор весов, оценка и три проверки")
+
+
 t, n = tournament()
-print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "groups": groups(), "slopes": slopes(), "tournament": t, "games": n}))
+print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "groups": groups(), "slopes": slopes(), "reliability": reliability(), "scheme": scheme(), "tournament": t, "games": n}))

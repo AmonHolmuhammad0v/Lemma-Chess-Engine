@@ -26,6 +26,7 @@ p{margin:6pt 0;orphans:3;widows:3}ul,ol{margin:4pt 0;padding-left:20pt}li{margin
 table{border-collapse:collapse;margin:8pt 0;font-size:10pt;break-inside:avoid}
 th,td{padding:3pt 9pt;border-bottom:1px solid #ccc;text-align:left}th{border-bottom:1.2px solid #444}
 .num td:not(:first-child){font-variant-numeric:tabular-nums}
+caption{caption-side:top;text-align:left;font-size:9.5pt;color:#444;padding:0 0 3pt;break-after:avoid}
 code,pre{font-family:"Liberation Mono",monospace;font-size:9pt}pre{background:#f4f4f4;padding:8pt;break-inside:avoid}
 figure{margin:10pt 0;break-inside:avoid}figure svg{width:100%;max-width:150mm;display:block;margin:0 auto}figcaption{font-size:9.5pt;color:#444;margin-top:4pt}.refs{font-size:9.5pt}
 .katex-display{break-inside:avoid}

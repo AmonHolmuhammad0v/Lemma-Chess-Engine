@@ -6,7 +6,8 @@ import re, subprocess, sys
 from pathlib import Path
 H = Path(__file__).parent; R = H.parents[1]; M = (R / "docs/lemma-math.src.html").read_text(); paper = (R / "docs/lemma-paper.src.html").read_text()
 main = (H / "main.html").read_text().strip(); A = (H / "appendix_a.html").read_text().strip()
-i = paper.index("<tr><th>Группа (число"); i = paper.rindex("<table", 0, i); main = main.replace("{{p2table}}", paper[i:paper.index("</table>", i) + 8])   # та же таблица, что в рабочем отчёте
+i = paper.index("<tr><th>Группа (число"); i = paper.rindex("<table", 0, i); q = paper[i:paper.index("</table>", i) + 8]; k = q.index("<tr>")
+main = main.replace("{{p2table:8}}", q[:k] + "<caption><b>Табл. 8.</b> P2: вклад двенадцати групп признаков в точность и в силу.</caption>" + q[k:])   # та же таблица, что в рабочем отчёте
 FIX = [(" (сдвиг из утверждения 15)", ""), (" (Про целые веса, которые стоят в движке, см. утверждение 41.)", ""), (" (добавлено 28.12.2026)", ""), (" (исправлено 27.12.2026)", ""), (" На 66 999 позициях из случайных партий (раздел 35) среднее то же, 1,3, а наибольшее 12,7: там больше необычных позиций.", ""),
        ("; эту проверку надо добавить в программу", ""), (" Поэтому «+21 Эло» у версии 1.4 совместимо и с приростом 10.", " Поэтому измеренные «+21 Эло» у версии 1.4 (приложение C) совместимы и с приростом 10."), (" Раздел 11.3 говорит это о вертикалях, здесь то же для всех весов.", ""),
        (" (см. утверждение 41)", ""), (", $n_0$", "")]
@@ -45,5 +46,5 @@ subprocess.run([sys.executable, str(R / "research/protocols/build_all.py")], che
 P = P[P.index('<h2 style="break-before:page">Часть 1.'):]; P = re.sub(r'<h2 style="break-before:page">Часть (\d)\. P\d: ', lambda m: f'<h2 style="break-before:{"auto" if m[1] == "1" else "page"}">B.{m[1]}. Протокол P{m[1]}: ', P).replace("Приложение к части ", "Приложение к B.")
 # какие номера lemma-math и рабочего отчёта встречаются в протоколах и где они здесь
 B = ref((H / "appendix_b.html").read_text().strip())
-(R / "docs/lemma-article.src.html").write_text("\n\n".join([main, A, B, P.strip(), ref((H / "history.html").read_text().strip())]) + "\n")
+(R / "docs/lemma-article.src.html").write_text(re.sub(" ± ?(?=[0-9])", "\u00a0±\u00a0", "\n\n".join([main, A, B, P.strip(), ref((H / "history.html").read_text().strip())])) + "\n")
 print("утверждения:", THM); print("формулы:", TAG); print("ссылки без перевода:", sorted(set(lost)))
