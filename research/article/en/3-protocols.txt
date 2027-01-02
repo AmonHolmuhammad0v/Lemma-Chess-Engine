@@ -1,0 +1,367 @@
+459|Appendix B. Protocols and predictions
+460|A protocol is the set of rules of an experiment written before it starts. The protocols are given here in full, translated from the Russian originals stored in Git; changes after launch are collected in the “Deviations” sections. The author’s predictions are translated as closely as possible. Times are UTC.
+461|References inside the protocols. | “M” is the working document | , “the paper” is the working report | . What is needed from them has been moved here: formula (18) is (A.11), (52) is (A.15), (10) is (A.10), Theorem 50 is Theorem A.20, and Sections 5.29–5.32 of the report are Sections 5–7 of this paper.
+462|Approved | Program committed | Result committed
+463|B.1. Protocol P1: the form of mobility
+464|Written 2026-12-27. Status: | approved by the author before the experiments were run. | Theory: | , Section 33 (M).
+466|Does the value of each additional available square decrease? If so, is one number per piece enough to describe it, as now (¤), or is another form needed?
+467|The earlier +61 Elo does not answer this: there the square root was compared with a version without mobility at all.
+469|Nonlinear mobility is not new: Glaurung, Stockfish 11 and Ethereal use tables, Fruit 2.1 a linear dependence. A possible contribution is to measure how much is lost when a table is replaced by one number.
+470|The square root and the logarithm are almost indistinguishable: the correlation of the features is 0.998–0.999 (M, 33.5). We will not compare them in a match.
+471|The data | have been used many times. Here they serve only for tuning.
+472|3. Models
+473|Model | Numbers for mobility | Form parameter
+474|Without mobility | Linear ¤ | Square root ¤
+475|Logarithm ¤ | Power ¤ | 4 + 1 shared
+476|Saturation ¤ | 4 + 1 shared
+477|Table | 9 + 14 + 15 + 28 values minus four constants
+479|The remaining weights are refitted for each model.
+480|The initial weights are taken from | , with zero for later features. The version 1.4 weights cannot be used: they were fitted together with the square root and would favour it.
+481|For mobility weights the initial value is 0, and the features are brought to the same spread.
+482|¤ is chosen separately for each model from one grid: 3000, 1000, 300, 100, 30, 10, 3, 1.
+483|In the engine every form becomes a table at start-up, so the speed is the same. This is checked: nodes per second must agree within 2%.
+484|4. Data
+485|Set | What it is | Purpose
+486|Tuning | , 34,956 games | Choice of ¤, ¤, ¤: five parts, split by game
+487|Control A | 12,000 fresh self-play games of Lemma 1.4, 5000 nodes, seed 2701 | Hypotheses 1–3
+488|Control B | 2000 fresh games with and among Fruit, Glaurung, Stockfish, 50 ms, seed 2702 | Transfer to other engines’ games, descriptive
+489|Sets A and B are created after approval, and their SHA-256 is recorded in Git before the first calculation on them. Each is opened once. Positions present in the tuning set are removed. After P1 both sets count as used.
+491|Holm’s correction within each question, ¤, two-sided tests unless stated otherwise.
+492|Hypothesis | Measurement | Confirmed if
+493|The value of a square decreases (separately for knight, bishop, rook, queen) | ¤ from (52) on a table fitted on A. Points: knight 1, 4, 7; bishop 0, 4, 9; rook 0, 5, 13; queen 2, 8, 20 | ¤ after correction for 4 tests
+494|The square root predicts better than linear | Difference in logarithmic loss on A | Interval entirely below zero
+495|One number per piece is enough | Fraction lost ¤ on A; the form is the best one on tuning | Upper end of the 95% interval of ¤ below 0.10
+496|The square root plays better than linear | Match, 4000 games | Corrected interval above zero
+497|The table plays differently from the square root | Match, 4000 games | Corrected interval does not contain zero
+498|The points ¤ are the 5%, 50% and 95% points of the mobility distribution on the fifth set; game results were not used in choosing them. Hypotheses 2 and 3 form one question (prediction), 4 and 5 another (strength).
+499|Standard errors. | For prediction error, clustered by game; for ¤, resampling of games (2000 times, seed 2703); for matches, by opening pairs.
+500|If a criterion is not met, | the conclusion is “not confirmed”, not “no effect”. We speak of practical equality of strength only if the interval lies within ± 15 Elo.
+502|50 ms per move, one thread, four games at a time, paired random openings, book disabled.
+503|4000 games each: four parts of 1000, seeds 2711–2714 and 2721–2724. The number of games does not change, and interim scores do not affect the decision.
+504|At this size a gain of 11–12 Elo is detected with probability 80%. A smaller gain will probably not be seen.
+505|The match weights come from the tuning set. All games are saved.
+506|The matches are played whatever the outcome of hypotheses 1–3: otherwise one cannot learn whether error predicts strength.
+507|7. Exploratory part
+508|It will be marked as exploratory and does not yield “proved” conclusions:
+509|a separate ¤ for each piece; different ¤ in the middlegame and the endgame;
+510|stability of ¤: fitting on each of the five sets separately;
+511|calibration slope and Brier score on A and B.
+513|The games of the sets were played by an engine whose mobility is already square-root. This may affect which positions arise.
+514|Mobility is related to other features. ¤ describes a weight in the model, not a cause of wins.
+515|Short time control: the result may not carry over to longer ones.
+516|The protocol was written by the same AI assistant that wrote the code.
+517|9. Order and time
+518|Approval. Commit of the protocol marked “approved”. | Fitting program, and its check on artificial data with a known answer.
+519|Tuning on the old data; the chosen ¤ and the weights go to Git. | Creation of A and B, recording of checksums. | Hypotheses 1–3, then the matches. | Entry in the registry and the paper whatever the result.
+520|Judging by earlier runs, the games for A will take about 10 minutes, each match about two hours, and everything together about half a day of server time.
+521|10. What the author should decide
+522|Do you agree with the threshold 0.10 in hypothesis 3: “one number per piece will do if it loses less than a tenth of the benefit of the table”?
+523|Do you agree that the main matches are “square root vs linear” and “table vs square root”?
+524|What result do you expect? Write it down before launch: later it will be an honest prediction.
+525|11. Approval
+526|The author approved the whole protocol, including the threshold 0.10 and both matches. | The author’s prediction before launch: the square root will win | , that is, the square root will be stronger than both the linear form and the table. No experiments under the protocol had been run by then.
+527|12. Clarifications before the control data were created
+528|Written on 2026-12-27 after tuning on the old data but | before | sets A and B were created. Hypotheses, thresholds and sizes are unchanged.
+529|Tuning. | For all models the best ¤ is the edge of the grid. The best form with one number per piece: saturation, ¤. It is the one tested in hypothesis 3. Error: without mobility 0.406622; linear 0.405346; square root 0.405035; saturation 0.404990; table 0.404208.
+530|What the old data show. | The table gains mainly on positions without pawns, where many games are drawn. On positions with pawns the loss of a single form is close to zero. The main hypothesis 3 stays as it was and will probably not be confirmed.
+531|Additional test 3a | (set after looking at the old data): the same ¤ and the same threshold, but only on positions with at least one pawn. It does not affect the conclusion on hypothesis 3.
+532|Hypotheses 2 and 3 | are evaluated with weights fitted on tuning. For hypothesis 1 the table is fitted on A with ¤. The level for ¤ is the share of resamples with ¤.
+533|Sensitivity of hypothesis 1. | On artificial data the coverage of the interval for ¤ is 0.90–0.98. The standard error of ¤ is about 1.2–2.0. If the true form is a square root with weights 16, 20, 28, 17, then ¤ for the knight and 1.7 for the queen: such an effect will probably not be detected. For the bishop (6.0) and the rook (7.7) it will be.
+534|Set B. | Six pairings: Lemma 1.4, Fruit 2.1, Glaurung 2.2, Stockfish with UCI_Elo 2800, each against each. Every opening is played twice. Quiet positions are selected as in A, up to 20 per game.
+535|Speed. | Linear −1.0%, table −0.3% relative to the square root, within 2%.
+536|Rehearsal. | The programs were checked on 1200 unrelated games (seed 99) and two matches of 24 games. They do not enter the conclusions.
+537|13. Deviations and pauses after launch
+538|2026-12-27, 20:04–20:06 UTC: a pause between parts of the matches while the website was built. Only licence comment lines were added to | .
+539|2026-12-27, 20:17 UTC: the matches were stopped at the author’s request. Parts 2711 and 2721 were complete. Part 2712 was interrupted in its eleventh minute; its games were not saved and nobody saw the score. After resumption it is replayed from the start with the same seed. The plan and the number of games are unchanged.
+540|2026-12-28, 08:50 UTC: an attempt to continue failed. The server had changed: the processor was Sapphire Rapids and is now Cascade Lake, and the earlier builds do not run on it. Not a single move was made.
+541|2026-12-28, 08:53 UTC: the three engines were rebuilt from the same sources with the same compiler but with | instead of | , so as to run on any server. The sources matched those recorded before the matches; the earlier machine code of the “square root” variant is reproduced from them exactly. The number of nodes on the test positions does not depend on the instruction set. Speed: square root 2.170 million nodes/s (2.190 before), linear −0.9%, table +1.0% relative to the square root, within 2%. Parts 2712–2714 and 2722–2724 are played with these builds; the plan, seeds and number of games are as before. The result is computed over all parts, as specified; whether the first parts agree with the rest will be shown separately.
+542|2026-12-28, after completion: the rule for the matches was written ambiguously. Holm’s correction and the “corrected interval” (97.5%) gave different answers for hypothesis 5: ¤ and [−0.8, +15.2]. The stricter reading, through the interval, was adopted: not confirmed.
+543|B.2. Protocol P2: which feature groups give strength
+544|Written 2026-12-31. Status: | approved by the author on 2026-12-31 before the weights were fitted and the matches played. | The overall question of the paper: what can be trusted in an evaluation that an engine learned from its own games?
+546|We remove one feature group at a time from the evaluation. If prediction accuracy drops more without a group, does playing strength drop more as well?
+548|P1: the square root is more accurate than the linear form and stronger in play (+9.5 Elo). P3: two weights are more accurate than one, but no gain was found (+0.6 [−5.1; +6.2]). Two or three comparisons are not enough for a rule.
+549|A rough estimate of 2026-12-28 on | old | games: the growth of error without a group differs by a factor of about 25, the largest being for passed pawns and piece-square tables. The author and the writer of the protocol have seen it.
+550|For some groups there are old matches on earlier versions (the paper, Section 5), and their numbers are known too. The predictions are therefore not fully blind.
+551|3. What is compared
+552|Group | Weights | Group | Weights
+553|Passed pawns and their support | Bishop pair
+554|Piece-square tables, pieces and pawns | King shelter
+555|Mobility | Pawn structure
+556|Threats | King piece-square tables
+557|Side to move | Rooks on open files
+558|King attack | Outposts
+559|Together with the five piece values, which are not removed, these are all 510 weights. Each weight belongs to exactly one group.
+560|Full version: | all 510 weights are refitted on selfplay 1–5 (693,625 positions); initial weights, scales, ¤ and ¤ as in P3.
+561|Version without group ¤: | the weights of the group are zero, the rest are refitted in the same way. Simple zeroing is not allowed: piece-square tables store part of the piece values (M, Section 35).
+562|All 13 versions have the same code and differ only in the numbers. Speed is compared before the matches. If a version is faster or slower than the full one by more than 2%, this is recorded but does not stop the experiment: a feature is computed even with zero weight.
+563|does not change; version 1.4 stays as it is whatever the outcome.
+564|4. Measurements and rules
+565|Loss of accuracy | ¤: the mean logarithmic loss without the group minus the loss of the full version on | control D | – 12,000 fresh self-play games of version 1.4, 5000 nodes, seed 3400. Positions repeated from selfplay 1–5 are removed.
+566|Loss of strength | ¤: Elo of the full version against the version without the group, 2000 games, 50 ms per move, paired openings.
+567|Hypothesis | Confirmed if
+568|1, main | The larger ¤, the larger ¤ | Spearman’s rank correlation over 12 groups ¤. Under a random ordering this happens in at most 2.5% of cases
+569|Group ¤ strengthens play, 12 tests | two-sided ¤ below 0.05 after Holm’s correction, and ¤
+570|Group ¤ improves accuracy, 12 tests | the same rule for ¤, standard error clustered by game (M, (18))
+571|Only hypothesis 1 decides. Hypotheses 2 and 3 describe individual groups and do not affect it. If Holm’s correction and the interval disagree, Holm’s correction prevails.
+572|If ¤, | this is recorded as an inverse association. Anything between the thresholds is “association not established”.
+573|Description without conclusions: | a plot of ¤ and ¤ with standard errors; ¤ without each group in turn; groups where accuracy and strength disagree; the same on positions with pawns, because in P3 endings without pawns gave most of the gain.
+574|5. Are there enough games
+575|Calculation on invented data ( | ), standard error of one match about 5 Elo. The association of the true quantities is given by a number from 0 to 1.
+576|True association
+577|We confirm hypothesis 1
+578|True contribution of a group, Elo
+579|We confirm hypothesis 2 | almost 100%
+580|The calculation assumes that a typical group gives 15 Elo; the actual spread is unknown. | “Not established” does not mean “no association” | : we will miss a moderate association (0.7) in about half of the cases.
+581|The number of games does not change along the way. Interim scores are not reported and do not affect decisions. An interrupted part (1000 games) is replayed from the start with the same seed.
+583|Will hypothesis 1 be confirmed: yes or no? Confidence from 50 to 100%.
+584|Which | three | groups matter most for play? In order, with one confidence for the whole triple.
+585|Which group matters | least | for play? Confidence.
+586|Prediction 2 is scored by how many of the three named groups are among the three with the largest measured ¤, regardless of order. Prediction 3 by whether the group has the smallest measured ¤. The standard errors are large, so this is a description, not a test.
+588|The author’s predictions and consent, commit.
+589|Fitting and analysis program, its check on invented data. Commit before the real fit.
+590|Fitting of 13 versions, engine tests, comparison of the evaluation with the formula, speed, a short rehearsal with an unrelated seed. SHA-256 of the engines in Git.
+591|Matches: 24 parts of 1000 games, about 9 hours. First one part for each group (seeds 3401–3412), then the second parts (3413–3424). A commit after each part; pauses are allowed between parts.
+592|Control D, its SHA-256 in Git before the calculation, then hypotheses 1–3.
+593|Results go to the mathematics, the paper and the registry, whatever the outcome.
+595|What is measured is the loss | given the other groups | . Groups partly substitute for one another, so the sum of the losses is not the benefit of the whole evaluation.
+596|The search settings of 1.4 (pruning margins) were chosen together with the full evaluation. This may give the full version an advantage.
+597|We chose the groups; there are 12 of them, and they differ in size, from 1 to 320 weights. The conclusion concerns these groups and this engine.
+598|The opponent is Lemma itself, and the time per move is short. The weights and control D come from games of one engine.
+599|The overall question of the paper was chosen on 2026-12-31, after P1, P3 and P4. The protocol was written by Claude, who had seen all their results.
+601|9. Deviations and pauses after launch
+602|2026-12-31, before the matches: speed. The first two measurements contradict each other (the server load is uneven), so a third, pairwise one was made. The difference from the full version is from −2.9% to +3.4%; more than 2% for groups 4, 5, 8, 9, 11 and borderline for 7 (+2.0%). By Section 3 this is only recorded. All measurements are in
+603|2026-12-31: the matches began, part 1 of 24.
+604|2027-01-01, 01:56: all 24 parts are complete; there were no pauses or interrupted parts. Control D was played after the matches, and its checksum was recorded in Git before the calculation (
+605|2027-01-01: the result is recorded ( | ): hypothesis 1 confirmed, ¤. Details: the paper, 5.32. After the result the exploratory program | was added (speed, large and small groups, formula (63)); it does not affect the result.
+606|Supplement to B.2. The author’s predictions (translation)
+607|# P2: the author's predictions
+608|Saved on 2026-12-31 before the program was written, the weights fitted and the matches played. Translated from the author's words.
+609|1. Will the association of accuracy and strength be confirmed? yes confidence 70%
+610|2. The three most important groups for play, in order:
+611|1) position of the pieces  2) interaction with the pieces  3) play in defence and in attack confidence in the triple 60%
+612|3. The least important group for play:  play in defence and in attack confidence 50%
+613|Status: prediction 1 accepted. The names in predictions 2 and 3 do not match the list of groups in the protocol, and “play in defence and in attack” is named both among the important and as the least important. The author was asked for a clarification; it will be recorded below.
+614|## Clarification 1, 2026-12-31, before the calculations
+615|2. The three most important: 2, 3, 4 confidence 60%
+616|3. The least important: 2   confidence 50%
+617|Prediction 2 accepted: piece-square tables, mobility, threats, 60%. Prediction 3 contradicts prediction 2 (group 2 is named in both), asked once more.
+618|## Clarification 2, 2026-12-31, before the calculations
+619|To the question “Without which group will the engine lose the least strength?” the author answered: `11`.
+620|## Final version accepted for testing
+621|1. Hypothesis 1 will be confirmed: yes, 70%.
+622|2. The three most important for play: 2 (piece-square tables), 3 (mobility), 4 (threats), 60%.
+623|3. The least important: 11 (rooks on open files), 50% (the confidence was given before the number was clarified).
+624|B.3. Protocol P3: mobility in the middlegame and in the endgame
+625|Written 2026-12-29. Status: | approved by the author on 2026-12-29 before the weights were fitted and the matches played. | Theory: | (M), Sections 34.3 and 34.5.
+627|At present a piece has one mobility weight for the whole game. Will Lemma become stronger with two weights, one for the middlegame and one for the endgame, as in formula (55)?
+628|The idea itself is not new: many engines have different weights by phase. The question is whether it helps in our model.
+630|Exploration in P1: two weights reduced the error on control A by 0.00086 ± 0.00028. This is a reason for an experiment, not a proof: the question arose after looking at the data.
+631|A smaller error does not promise Elo (the paper, 5.27). So the match decides.
+632|For the queen the endgame weight came out negative in the exploration. This is probably a trace of drawn endings without pawns, not harm from mobility. An engine with such a weight would try to shut in its own queen, so it is forbidden (Section 3).
+633|3. What is compared
+634|Variant | Mobility | Weights
+635|One
+636|Two
+638|The remaining weights are refitted for each variant in the same way: 693,625 positions, initial weights, scales and ¤ as in P1. The scale of the middlegame and endgame weights is the same as for the single weight. So the variants differ only in having two weights instead of one.
+639|All mobility weights are not below zero. If a weight comes out negative, it is set to 0 and the rest are fitted again.
+640|The variants share the code: both have two tables, for the middlegame and for the endgame, and in “one” they are equal. The speed must agree within 2%; this is checked before the match.
+641|The file | does not change: the variants are copies in
+642|4. Hypotheses and rules
+643|Hypothesis | Data | Confirmed if
+644|1, main | “Two” plays better than “one” | match, 6000 games, 50 ms per move, seeds 3301–3306 | 95% Elo interval entirely above zero
+645|“Two” plays better than version 1.4 | match, 6000 games, 50 ms, seeds 3311–3316. | Only if No. 1 is confirmed | 95% interval entirely above zero
+646|“Two” predicts the result more accurately | control C: 12,000 fresh self-play games of version 1.4, 5000 nodes, seed 3300 | 95% interval of the error difference entirely below zero
+647|Mobility matters more in one of the phases, separately for knight, bishop, rook and queen | control C, its own fit, without the ban on negative weights | the interval of ¤ corrected for 4 tests (± 2.50 standard errors) does not contain zero
+648|Only the interval decides. | There are no other rules: in P1 there were two, and they disagreed.
+649|Version 1.5 | is proposed to the author only if No. 1 and No. 2 are both confirmed. The second test takes place only after success in the first, so the probability of accepting a change in vain is at most 2.5%.
+650|Hypotheses 3 and 4 do not affect the decision.
+651|The Elo interval is computed by opening pairs (M, Section 8), those of errors and weights by game (M, (18)).
+652|5. How many games and what counts as failure
+653|From the P1 matches, the standard error at 6000 games is about 2.9 Elo. Probability of confirming hypothesis 1:
+654|True gain | 4000 games | 6000 games
+660|So the outcome “not confirmed” does not mean there is no benefit: we are more likely than not to miss a gain of 5 Elo. An interval entirely below zero means harm.
+661|The number of games does not change along the way. Interim scores do not affect the decision, and playing on “until success” is not allowed. An interrupted part (1000 games) is discarded and replayed from the start with the same seed.
+663|Will “two” win the first match? Confidence.
+664|For the knight, bishop, rook and queen: where does mobility matter more, in the middlegame, in the endgame, or equally? Confidence, and “seen / not seen / do not remember”.
+666|Consent and the author’s predictions, commit.
+667|Fitting program and engine variants. Checks: with equal weights “two” gives the same evaluation as “one”; engine tests; speed; a rehearsal of 24 games with an unrelated seed. Commit.
+668|Match No. 1, about 2.2 hours. A commit for each part.
+669|Control C and hypotheses 3–4. SHA-256 is recorded before the calculation. After P3 the set counts as used.
+670|If No. 1 is confirmed, match No. 2, another 2.2 hours or so.
+671|Results go to the mathematics, the paper and the registry, whatever the outcome.
+673|The time is 50 ms per move: in a long game the gain may be different.
+674|The opponent is Lemma itself. A gain against other engines is not tested.
+675|The protocol was written by Claude, who had seen the P1 exploration.
+676|9. Clarifications before consent
+677|Written on 2026-12-29 after the author’s predictions and after the program was checked on invented data. The real fit had not yet been run.
+678|The sigmoid scale is ¤, as in P1. In both variants mobility is taken minus its usual value, as in the table of Section 3.
+679|Positions present in | are removed from control C, as in P1. Hypothesis 3 is tested with the weights fitted for the match.
+680|The author’s prediction: “two” will win (70%); mobility matters equally for all four pieces (70%), not seen before. Verbatim in
+681|The prediction “equally”. | It is wrong if hypothesis 4 is confirmed for a piece. If not, it is only “not refuted”: zero inside an interval does not prove equality.
+683|10. Deviations and pauses after launch
+684|2026-12-29, 10:14 UTC: match No. 1 was stopped at the author’s request. Part 3301 was complete. Part 3302 was interrupted in its sixth minute; its games were not saved and nobody saw the score. After resumption it is replayed from the start with the same seed. The plan and the number of games are unchanged.
+685|2026-12-31, 13:45 UTC: match No. 1 resumed from part 3302. The checksums of the engines matched those recorded before the match.
+686|2026-12-31, 15:36 UTC: match No. 1 is complete, 6000 games. Hypothesis 1 is not confirmed, so by Section 4 match No. 2 is not played.
+687|2026-12-31: the checksum of control C was recorded in commit | before the calculation. After the result a check of the minimum ( | ) and an exploration of endings without pawns ( | ) were added; they do not affect the results.
+688|Supplement to B.3. The author’s predictions (translation)
+689|# P3: the author's predictions
+690|Saved on 2026-12-29 before the program was written and before any P3 calculations. Translated from the author's words.
+691|Match: will two weights win? yes  confidence 70%
+692|Mobility matters more (equally), confidence 70%,  not seen:
+693|Knight:
+694|Bishop:
+695|Rook:
+696|Queen:
+697|As understood: “equally, 70%, not seen” applies to all four pieces. The prediction for the queen is not blind: Section 2 of the protocol contains a hint.
+698|B.4. Protocol P4: Lemma’s weights and textbook rules
+699|Written 2026-12-29. Status: | approved by the author on 2026-12-29 before the calculation. | Theory: | (M). Predictions:
+701|Does what follows from Lemma’s games against itself agree with the rules taught to chess players?
+702|The author wrote the rules and predictions before the protocol. The protocol was written by Claude, who had already seen the version 1.4 weights. Therefore the author chose the bounds for agreement (0.5, 3, 1 and 0.1 pawns), and Claude suggested no numbers. Claude chose the rest: ¤, the way of averaging, and the central squares for the king in the endgame (No. 5). The author may change this before launch.
+703|2. What could spoil the conclusion
+704|Initial weights. | The 1.4 weights were fitted with a penalty for departing from the initial values, and the original piece-square tables were taken from Michniewski’s “Simplified Evaluation Function” ( | ), which already contains chess ideas. Agreement could have come from there rather than from the games. So the fit is redone | from zero | : all 510 initial weights are 0.
+705|Games. | They were played by Lemma with the earlier weights, so some of these ideas remain in the games. Fitting cannot remove this.
+706|Invisible directions | (M, Theorem 50). A single square or a piece value has no meaning. All quantities below are constructed so that invisible shifts do not change them; the program checks this.
+707|The predictions are not blind. | The author has seen six of the eight numbers and does not remember about one. So the study tests the rules, not a gift of foresight.
+708|3. Data and fitting
+709|693,625 positions from 34,956 games, sets | , the version 1.4 model, ¤.
+710|Loss (6) of M, ¤, the earlier scales ¤, ¤. Newton’s method until the step is below ¤.
+711|Standard errors by formula (18) of M, clustered by game.
+712|Robustness: the same with ¤ and ¤. Replication: the same separately on control A (fresh games of version 1.4). They do not affect the conclusion, but any disagreement with it is published.
+713|4. What is compared with what
+714|Everything is compared with other things equal. | One pawn | ¤ is the mean contribution of a pawn: value, square and passed-pawn bonus, averaged over all pawns in the data. | The value of a piece | is its value, square and mobility, averaged in the same way. The bishop-pair bonus is not included in the value of the bishop.
+715|Author’s prediction | Quantity | Agreed if
+716|1a | Doubled pawns in the endgame: a minus | weight “doubled pawn”, endgame
+717|1b | In the middlegame no effect | the same weight, middlegame | between ¤ and ¤
+718|2a | Two bishops together are worth 6.5 ± 0.5 | two bishop values + the pair bonus | between ¤ and ¤
+719|2b | The advantage of two bishops is large, 3 pawns or more | the pair bonus
+720|Knight on the rim is worse than in the centre and than on other squares | mean over the 28 rim squares minus the mean over d4–g5 (the author’s 8 squares); minus the mean over the 36 others. Square and mobility together | both differences ¤
+721|In the middlegame the king in the centre is worse than after castling | mean over d1, e1, f1 minus g1; minus c1. Middlegame table | both differences ¤
+722|In the endgame the king in the centre is better than on the edge and on the first rank | mean over d4, e4, d5, e5 minus the mean over the edge; minus the mean over the first rank. Endgame table | both differences ¤
+723|6a | Rook on an open file in the endgame: a plus | weight “open file”, endgame
+724|6b | In the middlegame no effect | the same weight, middlegame | between ¤ and ¤
+725|Two minor pieces are worth more than a rook and a pawn | knight value + bishop value − rook value − ¤
+726|Three minor pieces are about equal to a queen, difference up to 1 pawn | 1.5 (knight value + bishop value) − queen value | between ¤ and ¤
+727|There are 11 tests in total. All quantities are linear in the weights, bounds included: for example, 2b is the sign of “bonus ¤”. So the error of the pawn ¤ itself is taken into account. For a knight square the mean mobility on that square in the data is used. Rule 7 was withdrawn by the author before the protocol.
+728|5. Decision rule
+729|Bonferroni correction: for each of the 11 tests an interval of level ¤ is built, that is, the estimate ± 2.84 standard errors. Only the interval decides. (In P1 both Holm and the interval were named, and they disagreed.)
+730|Outcome | When
+731|Agreed | the interval lies entirely in the region given in the table; if there are two differences, both intervals
+732|Disagreed | the interval lies entirely outside this region; if there are two differences, at least one interval
+733|Unclear | everything else
+734|“Unclear” counts neither as agreement nor as refutation. Rule 2 is tested only by 2b; 2a is a separate prediction of a number.
+735|6. What will be shown
+736|All 11 outcomes, including inconvenient ones, with intervals in pawns.
+737|Next to them the same quantities from the version 1.4 weights. If their outcome differs, this is stated directly: it means that the engine and the games say different things.
+738|A summary by the author’s answers “seen”, “do not remember”, “not seen”. Confidence is compared with the outcomes only descriptively: eight rules are too few for conclusions.
+739|A difference from the textbook does not mean that the textbook is wrong. The weights describe Lemma’s games, where play is weaker than human play in some ways and stronger in others.
+741|The author’s consent, commit of the protocol.
+742|The program is checked on invented weights with a known answer. Commit of the program.
+743|One run on the real data. The result is saved as it is.
+744|Mathematics, paper, registry. No matches are needed, and the engine does not change.
+746|Supplement to B.4. The author’s predictions (translation)
+747|# P4: the author's rules and predictions
+748|Saved on 2026-12-29 before the protocol was written and before any comparison with the weights. Translated from the author's words. The author was not told whether the predictions were right. The answer form was written by Claude, who had seen the weights; the directions in the form were taken from the author's rules.
+749|## 1. Rules (first version)
+750|&gt; Rule: doubled pawns are bad, two bishops are a big advantage, a knight on the edge of the board is a hindrance, the king must not be in the centre, bring the king out in the endgame, put the rook on an open file, always look at threats and captures, two minor pieces &gt; one rook, three minor pieces can be worth more than one queen
+751|## 2. Explanations
+752|&gt; Prediction: a pawn standing behind another pawn will be weaker, two bishops take away more squares and play a big role in attacks on the king, a knight on the edge of the board occupies only two squares while a knight in the centre occupies 8 squares, if the king is in the centre the opponent attacks it more actively and pieces may fall into a pin, in endgames the king helps to advance pawns and protects (in many cases) its pieces, the rook gets maximum freedom of movement and starts to put pressure on the opponent's position, two minor pieces are more functional: they can attack different parts of the board at once, protect each other and create threats that one rook can hardly handle, the same with the queen.
+753|## 3. Predictions (first version, on the form)
+754|1. A doubled pawn in Lemma is a minus:
+755|in the endgame
+756|2. The bishop pair is worth more than 7 pawns.
+757|3. A knight on the edge is rated lower than
+758|in the centre / than on average on the other squares.
+759|The difference is more than 2 pawns.
+760|4. In the middlegame the king in the centre is rated lower
+761|than after castling. The centre is the squares: f e d
+762|5. In the endgame the king in the centre is rated higher
+763|than: on the edge and  on its own first rank.
+764|6. A rook on an open file gets a plus:
+765|in the endgame
+766|8. Two minor pieces are worth more than:
+767|a rook and a pawn.
+768|9. Three minor pieces: about equal (difference up to 1 - 1.5 pawns).
+769|Rule 7: “we skip the rule about threats”.
+770|## 4. Refined predictions
+771|1. Doubled pawns in the middlegame: no effect
+772|2. The number is: the value of two bishops together. Number: 6.5
+773|3. A knight on the edge is worse than: both.
+774|Centre for the knight, squares: f5,f4,e5,e4,d5,d4,g5,g4   Difference: do not know
+775|4. King in the centre is: d1, e1, f1 
+776|Compared with: g1 / c1 / both
+777|6. Rook in the middlegame: no effect
+778|9. Bound for “about equal”: 1 / 1.5 pawns
+779|Confidence and whether the number was seen
+780|(seen / not seen / do not remember):
+781|1 – 85%, seen
+782|2 – 75%, seen
+783|3 – 90%, seen
+784|4 – 70%, do not remember
+785|5 – 90%, seen
+786|6 – 85%, seen
+787|8 – 75%, seen
+788|9 – 60%, not seen
+789|## 5. Still unclear at the time of writing
+790|- 2: an exact number or a bound, and whether the pair bonus is tested.
+791|- 4 and 9: all options were left in the form.
+792|## 6. Clarifications of 2026-12-29
+793|To the question “from how many pawns is the bishop-pair bonus large”:
+794|&gt; 1. From 3
+795|To the other questions:
+796|2. Permitted error in prediction 6: +- 0.5 pawns 
+797|3. King after castling:
+798|both
+799|4. Three minor pieces and a queen are “about equal”
+800|if the difference is up to: 1 pawn
+801|5. “No effect” in the middlegame (doubled pawns, rook)
+802|if less than:  0.1 pawns
+803|Question 2 said “in prediction 6.5”; the author wrote “6”. Accepted as 6.5 ± 0.5; the author confirmed: “6.5 is right”.
+804|Appendix C. History of the engine and experiments before P1
+805|This is a brief account of how version 1.4 came about. These experiments were run without written protocols: the number of games was fixed before each match, but the family of tests was defined in hindsight. Details of each experiment are in the working report | and in registry entries E01–E26.
+806|C.1. Matches between versions
+807|There were 26 comparisons of two versions; for 17 the 95% interval is above zero. After Holm’s correction 12 remain. The main comparisons are listed below. For accepted changes the gain is inflated on average by selection.
+808|Change | Games | Score | Elo (95%) | Holm’s correction
+809|Mobility vs version without it
+810|Fitting 458 weights
+811|Null move and late move reductions together
+812|Passed pawns, 16 weights
+813|Static exchange evaluation
+814|1.1: futility pruning
+815|1.2: threats, side to move, rooks, outposts, passed-pawn support
+816|1.3: two threads vs one
+817|1.3: four threads vs one
+818|King safety, 6 weights
+819|Refitting 480 weights
+820|1.4: pawn structure, 10 weights
+821|The time per move differs between these matches, from 10 to 100 ms, so rows cannot be compared with each other and gains cannot be added.
+822|C.2. What did not work
+823|Experiment | Games | Elo (95%) | Decision
+824|Fitting only 10 weights
+825|Penalties for isolated and doubled pawns
+826|Joint refit of 500 weights
+827|New king-danger features
+828|Opening book without gambits | no gain
+829|Pawns on the edge. | The author conjectured that pawns on the a, b, g and h files become passed more often. This was confirmed for a and h (24.1% ± 0.6) but not for b and g (18.7% ± 0.6, the smallest share).
+830|C.3. Other opponents and rating
+831|The gain of version 1.2 was also checked against other engines: 400 games of each version with Fruit 2.1 and Glaurung 2.2, paired difference | +81 ± 40 Elo | . Lemma has no rating on a commonly accepted scale: the levels of strength-limited Stockfish at short time controls contradict each other, and the ratings of Fruit and Glaurung could not be verified against a primary source. Among Lichess bots two series of 10 games gave 2229 [2048, 2413]; this is a different scale.
+832|C.4. What else is in the project
+833|The engine is compiled to WebAssembly and runs in a browser; there are difficulty levels, game analysis, move annotations, an opening book of 84 lines, and a Lichess bot. They do not bear on the question of this paper. In P1–P3 the matches were played by the ordinary single-threaded build with the book disabled.
+834|Appendix D. How to repeat the calculations
+835|The code, games and programs are in the project repository, which is currently private. The registry | contains 74 tests, one per row: E01–E26 were reconstructed in hindsight, E27–E74 follow protocols P1–P4. Matches with a time limit will give a close but not identical score when repeated. The control games are reproduced exactly.
+836|make && make test                                     # build and engine tests
+837|./tools/check_math.py                                 # numerical check of the formulas
+838|research/P1/run.sh VARIANTS SIGNATURE                 # P1, matches
+839|research/P2/groups.py fit FOLDER ENGINES              # P2, fitting 13 versions
+840|S=FOLDER research/P2/run.sh ENGINES SIGNATURE         # P2, matches
+841|./selfplay data/p2/control_d.csv 12000 5000 4 3400    # P2, control D
+842|research/P2/groups.py confirm FOLDER data/p2/control_d.csv
+843|research/P3/run.sh FOLDER two one 3301 SIGNATURE      # P3, match
+844|research/P3/phase.py confirm FOLDER data/p3/control_c.csv
+845|research/P4/rules.py run FOLDER                       # P4
+846|research/article/calibration.py FOLDER data/p1/control_a.csv  # Section 5.1
+847|research/article/calibration2.py FOLDER               # Sections 5.1, 5.2, 6.4
+848|research/article/piece_values.py                      # Section 7.2
+849|Where | What
+850|all games of the P1–P3 matches and the control positions
+851|programs, fitted weights, program output
+852|all derivations of the project, 38 sections; only those needed for the paper are included here

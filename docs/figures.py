@@ -3,13 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Свободная программа БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ. Условия - в файле LICENSE.
 """Рисунки и таблица турнира для docs/lemma-paper.pdf: печатает JSON {имя: html}. Только стандартная библиотека."""
-import csv, json, math
+import csv, json, math, re, sys
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BLUE, INK, MUTED, GRID = "#257de0", "#191919", "#666666", "#e4e4e4"
-ru = lambda x, n: f"{x:.{n}f}".replace(".", ",").replace("-", "−")
+EN = "en" in sys.argv[1:]      # английские рисунки: подписи переводит tr() в конце файла
+ru = lambda x, n: f"{x:.{n}f}".replace(".", "." if EN else ",").replace("-", "−")
 sg = lambda x: ("+" if round(x) > 0 else "") + ru(x, 0)
 
 
@@ -113,7 +114,6 @@ def groups():
 
 def slopes():
     """Наклон калибровки версии 1.4: research/article/calibration.txt и М, 32.4."""
-    import re
     cal = {m[1]: (float(m[2]), float(m[3])) for m in re.finditer(r"контроль (\w), веса 1\.4:.*наклон ([\d.]+) ± ([\d.]+)", (ROOT / "research/article/calibration.txt").read_text())}
     rows = [(f"Партии с собой, контроль {c}", *cal[c]) for c in "ACD"] + [("Все чужие движки", .83, .07), ("Fruit и Glaurung", .92, .07), ("Stockfish ограниченной силы", .49, .11)]
     f = Fig(560, 225, (205, 8, 495, 180), (.3, 1.2), (0, 6))
@@ -160,5 +160,20 @@ def scheme():
     return f.svg("Схема: партии с собой, подбор весов, оценка и три проверки")
 
 
+EN_TEXT = {
+    "проходные": "passed pawns", "таблицы полей фигур": "piece-square tables", "подвижность": "mobility", "угрозы": "threats", "право хода": "side to move", "атака на короля": "king attack", "пара слонов": "bishop pair", "укрытие короля": "king shelter",
+    "пешечная структура": "pawn structure", "таблицы короля": "king tables", "ладьи": "rooks", "форпосты": "outposts", "Рост ошибки без группы, × 0,00001 (логарифмическая шкала)": "Error growth without the group, × 0.00001 (log scale)", "Потеря силы, Эло": "Loss of strength, Elo",
+    "Потеря точности и потеря силы без каждой из 12 групп признаков": "Loss of accuracy and of strength without each of 12 feature groups", "Партии с собой, контроль A": "Self-play, control A", "Партии с собой, контроль C": "Self-play, control C", "Партии с собой, контроль D": "Self-play, control D",
+    "Все чужие движки": "All other engines", "Fruit и Glaurung": "Fruit and Glaurung", "Stockfish ограниченной силы": "Strength-limited Stockfish", "Наклон b; верная модель – 1": "Slope b; a correct model has 1", "Наклон калибровки на своих и чужих партиях": "Calibration slope on own and other games",
+    "верная модель": "correct model", "Средний результат в партиях": "Mean result in the games", "обещание модели p": "model’s promise p", "Доля": "Share of", "позиций": "positions", "Обещанный и настоящий результат на контроле D по десяти интервалам": "Promised and actual result on control D in ten intervals",
+    "Партии с собой": "Self-play games", "34 956 партий": "34,956 games", "693 625 позиций": "693,625 positions", "Подбор весов": "Fitting the weights", "минимум ошибки (2)": "minimum of loss (2)", "510 весов": "510 weights", "Оценка": "Evaluation", "E и вероятность p": "E and probability p", "по формуле (1)": "by formula (1)",
+    "1. Предсказание": "1. Prediction", "новые партии,": "fresh games,", "не бывшие в подборе:": "not used in fitting:", "3 × 12 000 с собой,": "3 × 12,000 self-play,", "3120 с чужими движками": "3120 with other engines", "P1, P3, раздел 5": "P1, P3, Section 5",
+    "2. Сила": "2. Strength", "матчи двух версий:": "matches of two versions:", "38 000 партий,": "38,000 games,", "12 версий без одной": "12 versions without one", "группы признаков": "feature group", "P1, P2, P3, раздел 6": "P1, P2, P3, Section 6",
+    "3. Смысл": "3. Meaning", "какие веса видны": "which weights the data", "данным; 11 прогнозов": "can see; 11 textbook", "из учебника;": "predictions;", "конь и фаза игры": "knight and game phase", "P3, P4, раздел 7": "P3, P4, Section 7", "Схема: партии с собой, подбор весов, оценка и три проверки": "Scheme: self-play games, fitting, evaluation and three checks"}
+def tr(svg):
+    svg = re.sub(r'(?<=>)[^<]+(?=</text>)|(?<=aria-label=")[^"]+', lambda m: EN_TEXT.get(m[0], m[0]), svg); assert not re.search("[а-яА-Я]", svg), re.findall("[^<>]*[а-яА-Я][^<>]*", svg); return svg
+
+
+if EN: print(json.dumps({q.__name__: tr(q()) for q in (groups, slopes, reliability, scheme)})); sys.exit()
 t, n = tournament()
 print(json.dumps({"calibration": calibration(), "forest": forest(), "passed": passed(), "groups": groups(), "slopes": slopes(), "reliability": reliability(), "scheme": scheme(), "tournament": t, "games": n}))

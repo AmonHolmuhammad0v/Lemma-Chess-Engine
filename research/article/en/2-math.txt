@@ -1,0 +1,193 @@
+260|Appendix A. Mathematics
+261|Everything the paper relies on is derived here, from the model of the result to the test of association between two orderings. Assumptions are named explicitly, proofs are given step by step, and the “Check” blocks contain numbers that can be recomputed on a calculator. Most of the proofs come from the working document | ; a label of the form (M 5) is the number of the statement there. The formulas were checked numerically by the program | . A numerical check finds gross errors but does not replace reading of the proof by a human.
+262|Most of the results here are standard: convexity of logistic regression, clustered standard errors, Holm’s method, the variance of rank correlation, the Schur complement. They are proved so that the paper can be checked without other sources. Specific to this model are Theorem A.20 and the application of the other statements to the engine’s weights.
+263|A.1. From evaluation to probability
+264|The evaluation ¤ is a number of centipawns, while a game ends with the result 0, ½ or 1. The two must be connected. Let ¤ be the odds of the stronger side when the difference in strength is ¤. We assume two things:
+265|(a) the odds depend only on the difference in strength: ¤, where ¤ is continuous;
+266|(b) odds multiply along a chain: ¤.
+267|From (a) and (b) it follows that ¤, and therefore ¤
+268|The function ¤ is continuous and ¤. Put ¤. By induction ¤ for natural ¤. From ¤ we get ¤, hence ¤. From ¤ we obtain ¤ for rational ¤, and by continuity for all real numbers. Thus ¤, and (A.1) follows from ¤. ¤
+269|The Elo scale is defined by the condition ¤, that is, ¤. For the evaluation of a position we take the same form with an unknown multiplier ¤:
+270|Limitation. | That the evaluation of a position behaves like a rating difference is a hypothesis, not a consequence of the theorem. The data test it: in Section 5 the fitted slope is compared with 1.
+271|A.2. Derivative of the loss
+272|¤ and ¤.
+273|Differentiate (A.2):
+274|since ¤. Multiplying the numerator and denominator of the last fraction by ¤, we get ¤. ¤
+275|We compare two loss functions for one position:
+277|By the chain rule ¤, where ¤. For ¤: ¤, and Lemma A.2 gives (A.4). For ¤:
+278|the factor ¤ cancels with the factor from Lemma A.2, leaving (A.5). ¤
+279|Let ¤, ¤, ¤, ¤. Then ¤, ¤, ¤, ¤. The minus sign means that the weight should increase: White won, and the model was not certain of it.
+280|Meaning of (A.5). | The weight changes in proportion to the prediction error ¤ and to the size of the feature ¤. If the model guessed the result, the contribution of the position is almost zero.
+281|A.3. Why the logarithmic loss
+282|The function ¤ need not be convex in ¤: there are data for which it is not.
+283|An example suffices: one weight, ¤, ¤, ¤, ¤. Then ¤, and by Lemma A.2
+284|For ¤ the second derivative is negative. ¤
+285|Practical meaning: for ¤ there is no guarantee that a minimum found is global. Moreover, in (A.4) the factor ¤ almost cancels the gradient exactly where the model is confidently wrong.
+286|Over all data we add up the losses and a penalty for departing from the initial weights ¤:
+287|Here ¤ is the characteristic spread of a weight: 100 for material, 30 for the bishop pair, 10 for mobility, 20 for piece-square tables.
+288|The sum ¤ is convex in ¤. For ¤ the function ¤ has exactly one minimum over all ¤.
+289|Differentiate (A.5) once more: ¤. Let ¤ be the ¤ matrix whose rows are the features of the positions, ¤, ¤. Then
+290|For any ¤: ¤, which gives convexity of the sum. Moreover, ¤, so ¤ is positive definite and ¤ is strictly convex: there cannot be two minima. A minimum exists because ¤ and the penalty tends to infinity as ¤. ¤
+291|Let the expected result in a position be ¤ and ¤, ¤.
+292|(i) If ¤, then ¤ has the unique minimum ¤.
+293|(ii) If ¤ or ¤, there is no minimum: ¤ is reached only in the limit ¤.
+294|¤ is linear in ¤, so ¤ depends on the results only through ¤. (i) ¤ is negative for ¤ and positive for ¤. (ii) ¤ is strictly decreasing, positive, and tends to 0 as ¤. ¤ is the same after the substitution ¤. ¤
+295|Corollary. | Draws ¤ may be substituted into (A.3): the minimum still points to the mean result ¤.
+296|What the statement does not say. | Here the minimum is taken over the ¤ of one position, while in (A.6) it is over weights common to all positions. So ¤ in every position is not guaranteed. Example: one weight, ¤, a feature ¤ with ¤ and ¤ with ¤. The best weight gives ¤ and ¤. And if there are no draws, ¤ in all positions, and wins occur exactly where ¤, then without a penalty there is no minimum over the weight: the loss tends to 0 as ¤. The penalty ¤ rules this out (Theorem A.5).
+297|A.4. What the penalty means and how the minimum is found
+298|The minimum of (A.6) is the most probable set of weights given the data (the MAP estimate) if the weights are assumed in advance to be independent and normal: ¤.
+299|By Bayes’ formula ¤. For independent results ¤ the first term equals ¤. The logarithm of the normal density gives ¤. The sum is ¤. ¤
+300|With draws and dependent positions from one game, ¤ is no longer an exact likelihood. That is why ¤ is chosen not from theory but on held-out games.
+301|Newton’s method
+302|The quadratic approximation ¤ is smallest when ¤. This gives the step:
+303|The matrix ¤ is positive definite, so ¤ for ¤: this is a descent direction. We start with ¤ and halve it until ¤ stops growing.
+304|What is not proved here. | A mere decrease of ¤ does not guarantee that the steps reach the minimum: a sufficient decrease (the Armijo condition) is usually required. The program stops when the step becomes smaller than ¤. Closeness to the minimum is seen from ¤.
+305|How the program does it. | The matrix ¤ and the gradient are accumulated in blocks of 50,000 positions, then the system ¤ with 510 unknowns is solved. The computation ends when no weight moves by more than 0.001 centipawns. In P4 this took 8 steps. In P3 the residual gradient was checked separately and is zero to machine accuracy.
+306|Why ¤ cannot be found together with the weights.
+307|(i) Multiplying all weights by ¤ and dividing ¤ by ¤ does not change ¤. (ii) Changing ¤ is equivalent to changing the piece value ¤.
+308|(i) ¤. (ii) Each piece of type ¤ contributes ¤, so the constant part is ¤. Replacing ¤ and ¤ changes nothing. ¤
+309|The statement is about ¤, not about ¤: the penalty in (A.6) does change when the weights are multiplied by ¤.
+310|Therefore ¤ is fixed, and the scale of the weights is determined relative to it.
+311|A.5. Rounding of the weights
+312|Theorem A.5 concerns real-valued weights. The program finds ¤ and writes rounded weights ¤ into the engine. Let ¤: for most weights ¤, for mobility and passed-pawn support ¤, for king attack ¤.
+313|(a) ¤.
+314|(b) For ¤
+315|(c) ¤ need not be the best among integer weights, and the best integer set may not be unique.
+316|(a) The triangle inequality. (b) The left side is the definition of the minimum. By Taylor’s formula ¤ for some point ¤ on the segment. The gradient at the minimum is zero. By (A.7) ¤, and ¤, so ¤. (c) Examples. Let ¤ with minimum ¤. Rounding gives ¤ and ¤, while the set ¤ gives ¤. This also happens for the function (A.6). Let ¤, with 100 positions with features ¤, 69 wins and 31 losses, initial weights ¤, ¤. The minimum is near ¤. Rounding gives ¤ and ¤, while the set ¤ gives ¤. For one weight with ¤ the sets 0 and 1 are equally good. ¤
+317|Besides the weights, the engine rounds the mobility contribution of each piece and the division by phase. On 3198 positions the engine’s evaluation differed from the formula with the same weights by 1.3 centipawns on average and by 6.6 at most.
+318|For the 13 engines of P2 the difference from formula (1) on 3000 positions was 1.5–1.9 on average and at most 10.9 centipawns.
+319|A.6. Standard errors with dependent positions
+320|Why this is needed. | Up to 20 positions are taken from one game, and all have the same result. Treating them as independent would make the standard error too small. Only games are treated as independent.
+321|Mean difference of losses. | Let ¤ be the difference of the losses of two models in position ¤, ¤ the number of positions, and ¤ a game. Write ¤. Then ¤ differs from its mean by a sum of independent contributions of games, and the variance of a sum of independent variables is the sum of the variances. Estimating the variance of a game’s contribution by ¤, we obtain
+322|The formula is approximate: the number of positions in a game is itself random, and the factor ¤ is omitted. For 12,000 games it differs from 1 by less than 0.0001.
+323|A fitted weight. | Let ¤ be the solution of the same penalised problem on infinitely many games, and ¤ the one we found. Steps of the derivation:
+324|At the minimum ¤.
+325|Expand the gradient around ¤: ¤. Hence ¤.
+326|By (A.5) the gradient is a sum of contributions of games ¤ and a non-random term from the penalty.
+327|Games are independent, so the covariance of the gradient is close to ¤. Multiply by ¤ on both sides.
+328|For any linear quantity ¤ we obtain
+329|This is the well-known clustered “sandwich” estimator [10]. | What the interval refers to. | The penalty shifts the solution towards the initial weights. Formula (A.11) describes the spread around the solution of the | penalised | problem, not around the “true” weight; the bias is not included.
+330|Calibration. | The intercept ¤ and the slope ¤ of Section 5 are a logistic regression with two features, ¤ and ¤, without a penalty. So (A.11) applies to it as well: ¤, the factor ¤ in ¤ is replaced by 1, and ¤.
+331|A.7. Elo, the standard error of a match, and the number of games
+332|Each opening is played twice with colours reversed. The two games of a pair are dependent; different pairs are independent. Let ¤ be the mean scores of the pairs. Then
+333|and an approximate 95% interval for the score fraction is ¤. The function (3) is increasing, so the ends of the interval are simply converted to Elo.
+334|For a small standard error ¤, that is, about ¤ for ¤.
+335|¤. The linear approximation ¤ gives the result; at ¤ the factor is ¤. ¤
+336|How many games are needed. | The standard error falls as the square root of the number of games. In P2 a match of 2000 games gives ¤ Elo, so a match of ¤ games gives about ¤. A gain ¤ is detected if the estimate exceeds ¤. The estimate is normal with mean ¤, and the probability of this is 80% when ¤. Hence
+337|¤ Elo: 3920 games. ¤: 15,680. ¤: about 43,600. So “a gain of 3 Elo was not found” after 6000 games says almost nothing about whether it exists.
+338|A.8. Many tests, selection, and two matches in sequence
+339|If many changes are tested, each with a 5% risk of error, at least one error becomes likely. | Holm’s method | orders ¤ p-values: ¤. Hypotheses are rejected in turn while ¤; at the first violation everything stops.
+340|(Holm, 1979). Suppose that for every true hypothesis ¤ for all ¤. Then the probability of rejecting at least one true hypothesis is at most ¤ under any dependence between the tests.
+341|Let there be ¤ true hypotheses. Suppose that some true one is rejected, and the first of them at step ¤. Before it ¤ hypotheses were rejected, all false, so ¤, that is, ¤. Its p-value is at most ¤. So an error is possible only if at least one of the ¤ true hypotheses has a p-value of at most ¤. For each the probability of this is at most ¤, and for all together at most the sum ¤. ¤
+342|Two corrections can disagree. | This happened in P1, where the protocol named both Holm’s method and a corrected interval.
+343|Let there be two two-sided tests with ¤, where ¤ and the interval are computed from the same normal estimate.
+344|(a) Zero lies inside the interval of level ¤ exactly when ¤.
+345|(b) If the interval of level ¤ does not contain zero inside, then Holm’s method also rejects this hypothesis.
+346|(c) Holm’s method rejects the second hypothesis while its interval of level ¤ contains zero inside exactly when ¤.
+347|(a) Let ¤ be the estimate, ¤ its standard error, and ¤ the number for which ¤. Zero inside the interval ¤ means ¤. The function ¤ is strictly decreasing in ¤, so this is the same as ¤.
+348|(b) By (a) ¤. If this is ¤, the first step of Holm’s method rejects it. If this is ¤, then also ¤: the first step is passed, and at the second the threshold ¤ is even more lenient.
+349|(c) Holm’s method rejects the second hypothesis exactly when ¤ and ¤. The interval contains zero inside when ¤. Together this is the stated condition. ¤
+350|Here ¤, ¤ (square root vs linear), ¤ (table vs square root). The threshold ¤ lies between them, and ¤. This is exactly case (c).
+351|Selection inflates the gain. | If only changes that passed a threshold are accepted, their mean measured gain exceeds the true one.
+352|Let the estimated gain ¤ be normal with mean ¤ and standard error ¤, and let a change be accepted when ¤. Then
+353|where ¤ and ¤ are the density and the distribution function of the normal law. Among accepted changes the gain is overestimated on average.
+354|¤, where ¤ is standard normal, and the condition is ¤. Since ¤, we have ¤. Dividing by ¤, we obtain ¤ and (A.13). The extra term is positive. ¤
+355|600 games: ¤ Elo, threshold ¤. If in fact ¤, then ¤, the match passes the threshold in 16.9% of cases, and the mean estimate in those cases is ¤. So the measured “+21 Elo” of version 1.4 (Appendix C) is also compatible with a gain of 10.
+356|A second match only after the first. | In P3 the new version was to be accepted if it was stronger than both the variant with one weight and version 1.4.
+357|Let the matches be independent, and let each separately confirm an absent gain by mistake with probability at most ¤. Then the probability of accepting the version when at least one of the two advantages is in fact absent is at most ¤.
+358|To accept means to confirm both hypotheses. If the first advantage is absent, then ¤. If the first is present and the second is not, then ¤. ¤
+359|A 95% interval is two-sided; with zero gain it lies “entirely above zero” in 2.5% of cases, so ¤. Match 1 was not confirmed, and match 2 was not played.
+360|A.9. Mobility: forms and a test of decrease (P1)
+361|For a piece of type ¤ with ¤ available squares the contribution is
+362|where ¤ is one of the functions ¤; ¤; ¤; ¤; ¤. The most general model is a table: a separate number for each ¤. By Proposition A.8 the constant ¤ is absorbed by the piece value.
+363|Diminishing marginal value means that the increment ¤ decreases as ¤ grows. For (A.14) with ¤ this is strict concavity of ¤. It holds for ¤, ¤, ¤, and for ¤ when ¤, while for ¤ the increments are constant.
+364|(a) For ¤, ¤: ¤.
+365|(b) As ¤ the function ¤ tends to 0 at ¤ and to 1 for ¤.
+366|(c) As ¤ and for ¤: ¤.
+367|(a) By Taylor’s formula ¤, ¤. Hence ¤. Take ¤ and divide by ¤. (b) Obvious: ¤ for ¤. (c) This is the derivative of ¤ with respect to ¤ at zero. ¤
+368|Meaning. | For small ¤ the data see only the product ¤: a weight of 100 with ¤ is almost indistinguishable from a weight of 1000 with ¤. There ¤ and ¤ cannot be determined separately.
+369|Therefore ¤ and ¤ are taken from a given grid, and curves are compared rather than parameters. There is a second reason for this procedure.
+370|For a fixed ¤ (or ¤) and ¤ the minimum of ¤ over the weights is unique. Jointly in the weight and ¤ the loss need not be convex.
+371|First part: with a fixed form the feature is a known number, the evaluation is linear in the weights, and Theorem A.5 applies. Second part: one weight, ¤, ¤, a win (¤). The loss is ¤, ¤. At the points ¤ and ¤ we have ¤ and ¤. At the midpoint ¤: ¤, ¤. ¤
+372|The procedure is therefore: for each grid node a convex problem in the weights is solved, then the nodes are compared on separate games.
+373|A test without choosing a form. | Let ¤ be mobility values chosen in advance. Define the difference of slopes
+374|If ¤ is linear, then ¤. If the increments of ¤ strictly decrease, then ¤. Adding a constant to ¤ does not change ¤.
+375|The first fraction is the mean of the increments ¤ for ¤, the second for ¤. With strict decrease every increment of the first group is larger than every increment of the second. For a linear ¤ all increments are equal. The constant cancels. ¤
+376|The converse is false: ¤ only means that on average a square is worth more on the segment ¤ than on ¤. For example, increments 5, 1, 4 and then 2, 2, 2 give ¤, although they do not decrease everywhere. So ¤ confirms a decrease | on average | , not with every additional square.
+377|The number ¤ is linear in the table weights, so its standard error is given by formula (A.11).
+378|Knight, ¤, ¤: ¤.
+379|How much of the benefit a simple form loses. | Let ¤ be the error on the control. The fraction lost is
+381|¤ means “no worse than the table”, ¤ “no better than without mobility”. This is a ratio of two random quantities, so its interval is obtained by resampling games: 2000 times the games are drawn again with replacement, and the 2.5% and 97.5% points are taken.
+382|Control A: table 0.407521, saturation 0.408264, without mobility 0.410064. ¤.
+383|A.10. Two weights instead of one (P3)
+384|Let ¤ be the middlegame share and ¤ the White-minus-Black difference of ¤ over pieces of type ¤. We compare
+386|“Two” is again a linear evaluation, only with the features ¤ and ¤, so Theorem A.5 applies. With ¤ we get “one”. Hence on the fitting data “two” without a penalty cannot be worse, and this proves nothing: the comparison must be made on fresh games.
+387|The ban on negative weights. | If a mobility weight comes out negative, the program sets it to 0 and refits the rest. Does this find the true minimum under such a constraint?
+388|Let ¤ be convex and differentiable, ¤ the set of zeroed weights, and ¤ the point found, where ¤ for ¤ and the constrained weights are not below zero. If ¤ for ¤ and ¤ for ¤, then ¤ for any ¤ whose constrained weights are not below zero.
+389|A convex function lies above its tangent: ¤. For ¤ the terms are zero. For ¤ the term equals ¤, because ¤ and ¤. ¤
+390|The endgame weights of the knight and the queen were zeroed. The derivatives with respect to them are +1.68 and +0.39, both positive; for the other weights they are zero to machine accuracy. So the true minimum under the constraint “not below zero” was found ( | ; checked after the match).
+391|Where the gain in error comes from.
+392|Let the positions be divided into groups with shares ¤, ¤, and let ¤ be the mean difference of the losses of two models in group ¤. Then the mean difference over all positions is
+393|Group ¤ contains ¤ positions, and the sum of differences in it is ¤. Add over the groups and divide by ¤. ¤
+394|On control C 8596 of 235,889 positions have no pawns, ¤. There the difference is −0.003735, and with pawns −0.000067. By (A.18): ¤. About two thirds of the gain came from 3.6% of the positions.
+395|A.11. Invisible directions
+396|For a position ¤ let ¤ be the features “White minus Black”. The evaluation ¤ is linear in the weights but not in the position: ¤ includes ¤, ¤ and multiplication by the phase. Constants that are not fitted (the exponent of the root, ¤, the phase weights, thresholds) are taken as given.
+397|Definition. | A vector ¤ is | invisible | if ¤ for every possible position ¤. Then the weights ¤ and ¤ give the same evaluation for any ¤.
+398|The invisible vectors form a space of dimension 25. Hence there are ¤ independent directions.
+399|Proof, part 1: there are at least 25. | Five kinds of identities hold in every position.
+400|Empty squares, 16. | A pawn never stands on the 1st or 8th rank. These 16 features are always 0.
+401|Material, 5. | Every piece of type ¤ stands on exactly one square. So the sum of the 64 table features equals the material feature:
+403|King, 2. | Each side has exactly one king. The sum of the features of the middlegame table is ¤, of the endgame table ¤.
+404|Passed pawns, 1. | Every passed pawn enters its rank with shares ¤ and ¤ and exactly one file group. Both sums equal the number of passed pawns:
+406|Pawn on the 7th, 1. | In front of it is only the 8th rank, where pawns never stand. So it is always passed:
+408|In total ¤. They are independent. Suppose a linear combination of them is 0. The material weight ¤ enters only identity (A.19) for ¤, so these five coefficients are 0. The king weights enter only the identities of item 3, and the file weights only (A.20): these coefficients are 0 as well. After that the weight of a passed pawn on the 7th remains only in (A.21), and its coefficient is 0. What remains are 16 different single squares: their coefficients are 0.
+409|Part 2: there are at most 25 | (computer-assisted). If there is a set of positions whose feature matrix ¤ has rank at least 485, then there are at most ¤ invisible directions. We took 66,999 positions from games of random moves from the initial position, so all are reachable. Each non-zero column was divided by its length. Singular values in decreasing order: ¤, ¤. By Weyl’s inequality a matrix error ¤ shifts each ¤ by at most ¤. The features are stored with relative accuracy of about ¤, and ¤ is many orders of magnitude smaller than 0.147. So the exact ¤, and the rank is at least 485. ¤
+410|Check on the engine. | In | of version 1.4 the pawn value was changed from 73 to 123 and the knight value from 307 to 7. All usable squares of the pawn table were reduced by 50, and those of the knight table increased by 300. The evaluation did not change in any of 92,586 positions.
+411|The linear model against the engine on the same 66,999 positions: mean discrepancy 1.3, largest 12.7 centipawns. This looks like integer rounding but was not proved separately.
+412|What the fit then chooses. | The penalty makes the answer unique, but along invisible directions it is the penalty that chooses, not the games. Below ¤.
+413|Let ¤ be the exact minimum of the penalised loss and ¤. Then for every invisible ¤
+414|Along the line ¤ the loss on the games is constant. So the derivative with respect to ¤ at ¤ comes only from the penalty: ¤. At the minimum it is 0, and ¤. ¤
+415|Example. | For material ¤, for squares ¤. From (A.19) and (A.22) we get ¤. The factor 25 (equal to the number of directions by coincidence) comes from scales we chose ourselves. With other ¤ the “value of a pawn” would be different for the same evaluation. For the weights written in the engine (A.22) holds only approximately: they were rounded and fitted in several stages.
+416|What one may talk about. | Only a quantity ¤ that does not change under invisible shifts is meaningful, that is, ¤ for all invisible ¤.
+417|Meaningful | Not meaningful by itself
+418|material + square: what a knight on f3 is worth | “a pawn is worth 73”
+419|difference of two squares of one table | “the square f3 gives the knight −4”
+420|difference of two king squares | “the king on g1 gives +77”
+421|weights of mobility, threats, tempo, outposts, rooks, bishop pair, king attack and shelter, pawn structure: they do not enter the invisible vectors | the separate row “passed pawn by rank” without the files
+422|How firmly the data determine the visible directions. | On all 693,625 fitting positions the rank of the feature matrix is also 485. But the rank does not show whether there are enough games.
+423|The rank does not show how firmly the data choose a weight. For this we compare them with the penalty. Let ¤ and let ¤ be the first part of the matrix ¤ in (A.7), with weights measured in the scales ¤. Then ¤. Let ¤ be the eigenvalues of ¤. Along the ¤-th eigenvector the data give curvature ¤ and the penalty gives ¤. When ¤ the games mostly decide, when ¤ the initial weights do. The number ¤ is called the effective number of parameters.
+424|Directions with ¤ | Effective number of parameters
+425|So at ¤ the games firmly determine about half of the 485 directions. The others are visible but only weakly: there the weight is noticeably pulled towards the initial one. The smallest non-zero ¤ is thousands of times smaller than such a penalty.
+426|The boundary ¤ is conventional, and the ¤ themselves depend on the scales ¤ that we chose. Positions of one game are dependent, so the real information is even less than the table shows.
+427|A.12. Textbook rules in pawns (P4)
+428|Let the data contain ¤ pieces of type ¤, and let ¤ be their mean feature vector: material, square, mobility, and for a pawn also the passed-pawn bonus. | The value of a piece | is the number ¤; for a pawn we write ¤. Invisible shifts do not change it: every piece stands on exactly one square, so in (A.19) the sum of the shares over squares equals the share of material; the same holds for (A.20) and (A.21) with pawns. The difference of two squares of one table does not change either.
+429|Let ¤, ¤, and let ¤ be a number. Then ¤ exactly when
+430|and the standard error of the left side of (A.23) by formula (A.11) already includes the error of the pawn ¤ and its relation to ¤.
+431|Multiply ¤ by ¤: ¤, and ¤. This is a linear quantity, and (A.11) applies to the vector ¤. The expression ¤, where ¤ is the covariance matrix of the weights, includes the spread of ¤, the spread of ¤, and their covariance. ¤
+432|The condition “from ¤ to ¤” is two inequalities (A.23). There are 11 tests, so the intervals have level ¤, multiplier 2.84. If a prediction consists of two differences, “agreed” requires both. Such a requirement can only lower the probability of a false “agreed”.
+433|On invented weights and results, at ¤, the true value fell outside the interval in 2 cases out of 210; about 1 was expected. A calculator example: here ¤, interval ± 0.147. For the bound ¤ the difference is ¤, far larger than the standard error, so “3 pawns or more” disagreed.
+434|Why the fit starts from zero. | The penalty pulls a weight towards its initial value, and the original piece-square tables came from a teaching set [18]. A rarely used square keeps almost what was put into it at the start, and a comparison with the textbook would become a comparison of the textbook with itself. So in P4 ¤, and the penalty pulls towards “no effect”. The interval does not include this bias.
+435|A.13. Loss without a feature group (P2)
+436|The version without group ¤ has the weights ¤ and refitted remaining weights ¤. Can the loss be predicted without refitting?
+437|Let ¤ with ¤ positive definite. Then the smallest value of ¤ subject to ¤ exceeds ¤ by exactly
+438|and if the group is zeroed without refitting, the loss is ¤ and is not smaller than (A.24).
+439|Write ¤. The condition is ¤, while ¤ is free. We have
+440|The derivative with respect to ¤ is zero at ¤. This is a minimum because ¤ is positive definite. Substituting gives ¤, where ¤.
+441|It remains to show that ¤. The first columns of the inverse matrix, ¤ and ¤, satisfy ¤ and ¤. From the second, ¤; then the first gives ¤.
+442|Without refitting ¤, and the sum equals ¤. This is one of the admissible points, so it is not below the minimum. ¤
+443|The real ¤ (logistic loss with a penalty) is not quadratic, so (A.24) is a second-order Taylor approximation.
+444|Growth of ¤ on the fitting data, actual and by (A.24): passed pawns 3035.9 and 2797.1; piece-square tables 2555.7 and 2522.8; mobility 1140.8 and 1133.4; outposts 123.3 and 122.7. The worst discrepancy is 8%; for ten of the twelve groups it is below 1.4% ( | ). A single fit of the full version predicts the loss of all twelve almost exactly. This is the loss on the fitting data; the experiment used the loss on fresh games.
+445|A.14. Comparing two orderings (P2)
+446|Let ¤ and ¤ be the ranks of group ¤ by two quantities, numbers from 1 to ¤ without ties. Spearman’s correlation is
+447|It equals 1 for identical orderings and −1 for reversed ones. Only the ranks matter, so there is no need to assume that Elo grows in proportion to the error.
+448|If the ordering ¤ is random and all ¤ permutations are equally likely, then ¤ and ¤.
+449|Subtract the mean: ¤, ¤. Then ¤ and ¤. Since ¤, it follows from (A.25) that ¤.
+450|Each ¤ takes all values equally often: ¤, ¤. Hence ¤. For ¤ all ¤ are equal. From ¤ we get ¤. From ¤ it follows that ¤. Therefore
+451|Divide by ¤. ¤
+452|For ¤ the typical random deviation is ¤. The threshold 0.587 was chosen before the experiment: a random ordering passes it in at most 2.5% of cases. This was verified by simulating 200,000 permutations.
+453|Ranks of groups 1–12 by error: 1, 2, 4, 3, 5, 9, 7, 8, 10, 6, 11, 12. By strength: 1, 5, 2, 3, 4, 7, 10, 8, 9, 6, 12, 11. The sum of squared differences is ¤, and ¤. This is almost 3 random deviations.
+454|Power. | What were the chances of detecting an association? Before the experiment we invented pairs of true quantities with a given association, added errors like those of the real measurements, and applied the rule ¤ many times. With a true association of 0.5 it fires in 25–27% of cases, with 0.7 in 51–55%, with 0.9 in 86–90%.
+455|A.15. Accuracy and the ordering of moves
+456|Let ¤ be strictly increasing. If the evaluation ¤ of all leaves is replaced by ¤, a full search to the same depth chooses the same best moves. The prediction error, however, may change.
+457|An increasing function preserves comparisons: ¤ and ¤. Going up from the leaves to the root, we find that the value of every node changes from ¤ to ¤. The ordering of moves at the root is the same. For the error an example suffices: for ¤, ¤ replacing ¤ by ¤ reduces ¤. ¤
+458|So part of the error reflects correct confidence, and the search is indifferent to it. A real engine has pruning margins in centipawns, so there the scale of the evaluation matters a little and the statement holds only approximately. It shows that a discrepancy is | possible | , but does not prove that this is why piece-square tables gave less strength than accuracy.

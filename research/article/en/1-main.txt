@@ -1,0 +1,256 @@
+1|What Can Be Trusted in an Evaluation That a Chess Engine Learned from Its Own Games?
+2|The Lemma project. Draft 2, January 2, 2027
+3|Abstract. | A chess engine can fit the weights of its evaluation on games against itself. Can the result be trusted? We study this question on the Lemma engine: its evaluation is a sum of 510 interpretable terms, so every weight can be checked. There are three checks: outcome prediction, playing strength, and chess meaning. In four studies the decision rules were written down before the experiment; 38,000 match games and 36,000 fresh games for prediction were played.
+4|Prediction. | On fresh games of the engine itself the model is almost perfectly calibrated (slope 1.05 ± 0.03); on games against other engines it is overconfident (0.83 ± 0.07).
+5|Strength. | We removed one of 12 feature groups at a time. The ordering of the groups by loss of accuracy and by loss of strength is almost the same: Spearman correlation 0.895 against a pre-specified threshold of 0.587. But a small improvement in error does not promise a gain in play: separate mobility weights for the middlegame and the endgame predict better, yet gave +0.6 [−5.1, +6.2] Elo in a match.
+6|Meaning. | Of the 510 weights, 25 independent directions have no effect on the evaluation in any position, so a single weight such as “a pawn is worth 73” means nothing on its own. Of 11 predictions from textbook rules, 2 agreed, 4 disagreed, and 5 were unclear.
+7|Conclusion: | a learned evaluation can be trusted where it was trained and in the choice of major features; choosing between close variants should be left to a match, and meaning should be sought not in single weights but in those combinations of weights that the data actually determine.
+8|Keywords: | chess engine, self-play learning, logistic regression, calibration, feature ablation, interpretability.
+9|1. Introduction
+10|The evaluation of a position is the heart of a chess engine: the search uses it to decide which of many distant positions is better. The strongest modern engines give this task to a neural network. The older approach is a sum of interpretable features: material, mobility, passed pawns. The weights of these features can be fitted to the results of games the engine played against itself. Any number of games can be played, and no teacher is needed.
+11|But such weights are learned in a world the engine created itself. They may predict its own games well and still not help it play. They may help it play and still have no chess meaning. Hence the question of this paper:
+12|What can be trusted in an evaluation that an engine learned from its own games?
+13|1.1. Three checks
+14|Prediction. | Does the evaluation correctly predict the results of games it has not seen? (Section 5)
+15|Strength. | If the evaluation predicts better, does the engine play better? (Section 6)
+16|Meaning. | Can the weights be read as chess knowledge? (Section 7)
+17|These questions are independent. A model that predicts correctly may fail to improve play, because the search needs an ordering of moves, not a probability. A strong model may have no meaning, because different sets of weights give the same evaluation. Each check therefore needs its own data and its own mathematics.
+18|Structure of the work. Top: how the evaluation is obtained; bottom: the three checks. No game in the bottom row took part in fitting the weights; the exception is the check of meaning, which reads the fitted weights themselves.
+19|1.2. Summary of results
+20|The model fits its own games well and other engines’ games less well. | On three sets of fresh self-play games the calibration slope is 1.05–1.06 and the average gap to the actual result is below 0.01. On games against other engines the slope is 0.83 (Sections 5.1–5.3).
+21|Error identifies the major features. | The ordering of 12 feature groups by loss of accuracy and by loss of strength is almost the same: ¤ against a pre-specified threshold of 0.587 (Section 6.2).
+22|Error is a poor judge between close variants. | Two variants predicted fresh games better, but their gain in strength was not confirmed. Another refit of the same weights reduced the error noticeably, yet a match did not establish a gain. We tested a simple explanation, “only the confidence changed”, and it failed (Section 6.4).
+23|25 directions in weight space are invisible in every position. | They are listed completely, with a proof (Section 7.1, Appendix A.11).
+24|A number depends on the model in which it is computed. | If only pieces are counted, the values of the knight and the bishop from Lemma’s games are almost the same as those from AlphaZero’s games [8]. In the full model the ratio of the “knight weight” to the “pawn weight” is already 4.2 to 1 (Section 7.2).
+25|Of 11 predictions from textbook rules, | 2 agreed, 4 disagreed, and 5 were unclear (Section 7.3).
+26|The techniques used here are known (Section 2). Our contribution is to apply them together to one fully transparent engine, under rules written before the experiments, with negative results described in as much detail as positive ones.
+27|1.3. When the question was chosen
+28|The studies are labelled P1–P4. The overall question was formulated on December 31, 2026, when P1, P3 and P4 were complete and P2 had not yet started. The first three studies therefore fit it in hindsight, and only P2 was designed directly for it.
+29|How to read this paper. | Sections 3 and 4 describe the engine and the method, Sections 5–7 answer the three questions, and Section 8 assembles the answer. Mathematics with proofs is in Appendix A, the protocols are in B, and the history of the engine is in C.
+30|2. Related work
+31|Learning an evaluation from games. | The scheme “search plus evaluation function” goes back to Shannon [1]. Logistic regression on game results was applied to Othello by Buro [2]; among authors of chess engines a similar procedure is known as Texel tuning [3]. Baxter, Tridgell and Weaver [4, 19] trained the linear evaluation of the program KnightCap with temporal-difference learning combined with search.
+32|Can one learn from self-play? | The KnightCap paper [19] gives a cautious answer: the version trained by self-play lost 11 : 89 to the version trained on a server against people. The authors attribute this to the sameness of the games: a program without randomness plays almost identically each time. AlphaZero [20] learned only from its own games and defeated the strongest programs of its time. We reduce the sameness with 8–9 random moves at the start of every game, but the question of what remains true outside one’s own games is still open. Section 5.3 addresses it.
+33|Calibration. | Guo et al. [21] showed that modern neural networks are often overconfident in their predictions and that dividing by a single number, the “temperature”, often fixes this. We apply the same tools to a chess evaluation: the reliability diagram, the expected calibration error, and a one-number correction.
+34|Error and strength. | Gomboc, Marsland and Buro [5] proposed judging an evaluation function by the ordering of positions rather than by the size of the score. Hoki and Kaneko [6] fit the weights together with minimax search. Both works start from the premise that prediction error is not the same as playing strength. We measure how closely the two are related, on one engine.
+35|The meaning of what is learned. | The relation between mobility and winning was already studied by Slater [7]. Tomašev et al. [8] estimated piece values with a linear model on AlphaZero self-play games; in Section 7.2 we repeat their calculation on Lemma’s games. McGrath et al. [9] looked for human concepts inside the AlphaZero network and stressed that such an association is not yet a cause. Our task is simpler: the features are given by a human, and the question is what their weights mean.
+36|Statistics and reproducibility. | Standard errors for dependent positions follow Liang and Zeger [10], the correction for multiple tests follows Holm [11], and rank correlation follows Spearman [12]. Nosek et al. [13] explain why rules should be written before an experiment. Henderson et al. [22] showed for reinforcement learning how randomness and unreported settings make results irreproducible; they advise reporting all settings, intervals, and a calculation of the required number of runs. We follow this advice in Section 4 and Appendix D.
+37|Our literature search was incomplete. We do not claim that similar experiments have not been done before.
+38|3. Engine and data
+39|Lemma is a chess engine written in C++17. Its search is conventional for a classical engine: alpha–beta [14] with null-move pruning [15], late move reductions, and futility pruning [16]. The search proceeds to quiet positions and there calls the evaluation function. Only that function is studied in this paper. The evaluation is linear in the weights:
+40|Here ¤ denotes 510 features of the position (White minus Black), ¤ the weights in centipawns, and ¤ the expected result for White: win 1, draw ½, loss 0. The number ¤ converts the evaluation into a probability. The form of ¤ is the same as in the Elo rating model [17]; Section A.1 shows which assumptions imply it. All experiments concern version 1.4.
+41|Why a linear evaluation. | It is weaker than a neural network but more convenient for our question: every weight has a description in words, the best set of weights is unique and can be found exactly, and the influence of a feature can be measured by removing it. If we cannot tell what to trust even here, it will be harder still for a neural network.
+42|Features of the evaluation. “By phase” means that the weight changes smoothly from the middlegame to the endgame. | Features | Weights | What is counted
+43|Piece values | number of pawns, knights, bishops, rooks, queens
+44|Piece-square tables, pieces and pawns | one number per square for each of 5 types
+45|King piece-square tables | separate for middlegame and endgame
+46|Passed pawns and their support | rank, by phase; file group; distances to the kings, free path, protection by a pawn
+47|Pawn structure | isolated, doubled, backward, protected, side by side; by phase
+48|Threats | pawn attacks a piece, piece attacks a more valuable one, undefended target
+49|Mobility | ¤, where ¤ is the number of available squares; knight, bishop, rook, queen
+50|King shelter | own pawns in front of the king, open and half-open files
+51|Rooks on open files | open and half-open file; by phase
+52|King attack | pressure ¤ on the squares around the king: ¤ and ¤
+53|Outposts | knight or bishop protected by a pawn and out of reach of enemy pawns
+54|Side to move | whose turn it is; by phase
+55|Bishop pair | whether both bishops are present
+56|Linear in the weights, not in the position. | The features include a square root, a square, and products with the game phase. The phase ¤ is computed from the remaining pieces: 1 means all pieces are on the board, 0 means only pawns are left. The weights, however, enter to the first power, and that is enough for all the mathematics below. The square root in mobility expresses the author’s idea that each additional square is worth less than the previous one.
+57|3.2. Example: from a position to a probability
+58|The position after 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5, White to move. White has won a pawn, Black has attacked the bishop. The engine reports these terms (White minus Black):
+59|Breakdown of the evaluation of one position, in centipawns. All other terms are zero. | Material | Piece-square | Mobility | King shelter | Side to move | Threats | Sum ¤
+60|Hence ¤: the model expects White to score 0.633 points on average. Section 5 asks whether such promises come true, Section 6 whether they help the engine play, and Section 7 what the number +73 means.
+61|3.3. Self-play games
+62|Each game is produced as follows:
+63|Starting from the initial position, 8 or 9 random legal moves are made. If ¤ afterwards, the opening is discarded and a new one is drawn.
+64|The engine plays itself at 5000 search nodes per move. Limiting nodes rather than time makes the game repeatable.
+65|The game ends by checkmate, stalemate, threefold repetition, the 50-move rule, or insufficient material. A game longer than 600 plies is discarded.
+66|From the positions of the game we keep the | quiet | ones: no check, and the chosen move is neither a capture nor a promotion. In a position with pending exchanges the evaluation says little.
+67|At most 20 of the quiet positions are drawn at random. Each is labelled with the result of the whole game: ¤, ¤ or ¤.
+68|Self-play games. “Fitting”: all weights in this paper were found on these. “Control”: used only for testing; counts are after removal of duplicates (Section 4.1). | Set | Games | Positions | Purpose
+71|Total
+73|The fitting sets were played by different earlier versions of the engine, the controls by version 1.4. This makes the test slightly harder than one on games of the same version that supplied the training data.
+74|3.4. Fitting the weights
+75|We minimise the logarithmic loss with a penalty for departing from the initial weights ¤:
+76|The first term is large when the model is confidently wrong. We use this particular loss because its mean is smallest when ¤ equals the true expected result, draws included (A.3). The second term holds back weights about which the games say almost nothing. The number ¤ is a scale: how far a weight may move without a large penalty.
+77|Fitting settings. We chose the scales before fitting; this choice affects the weights of rare features (Section 7.1). | Setting | Value
+78|Scale ¤: piece values
+79|piece-square tables; passed pawns; bishop pair
+80|side to move, rooks, outposts, threats
+81|pawn structure; passed-pawn support; king shelter
+82|king attack; mobility | 3; such that the contribution changes by 30 (10 in version 1.4)
+83|Initial weights ¤ | a teaching set [18], 0 for later features; 0 everywhere in P4
+84|Penalty ¤ | 1; chosen in P1 by five-fold validation from 1, 3, 10, …, 3000
+85|Probability scale ¤ | 0.006281, fixed; 0.006364 in P4
+86|Stopping rule | no weight moves by more than 0.001
+87|The best value ¤ lay on the edge of the grid, so smaller values are not ruled out. We did not use them: in an earlier experiment a weak penalty drove the weights of rare features away by hundreds of centipawns.
+88|A unique answer. | For ¤ the objective (2) has exactly one minimum (A.4, Theorem A.5). It is found by Newton’s method: at each step the loss is replaced by a parabola with the same slope and curvature, and the weights move to its vertex. Variants of the evaluation are therefore compared fairly: each is fitted to completion, and the difference between them does not depend on luck in fitting. Why ¤ is fixed: if it changed together with the weights, one and the same model could be written in infinitely many ways (A.4).
+89|4. Methods
+90|4.1. Accuracy: fresh games
+91|Accuracy is measured only on games that were not used for fitting. For three studies we played 12,000 fresh self-play games each (Table 3). Control B is 2000 games against and among other engines. For each control we did three things.
+92|Order. | First the weights of all variants and the text of the protocol were committed to Git, then the checksum of the game file was recorded, and only then was the error computed.
+93|Duplicates. | We removed positions that also occur in the fitting data (same placement, side to move, castling and en passant rights): for example, 2681 of 238,070 on control A.
+94|Standard errors. | Up to 20 positions of one game share its result and are dependent. Games, not positions, are treated as independent (A.6, formula (A.10)).
+95|The prediction error is the mean logarithmic loss, that is, the first term of (2) divided by the number of positions. Two variants are compared on the same positions: we take the difference of their losses in each position. Randomness common to both cancels, and differences about a thousand times smaller than the error itself (0.41) become visible.
+96|4.2. Strength: matches
+97|Strength is measured by a match between two versions. The conditions are the same for P1–P3:
+98|50 ms per move, one thread per engine, four games at a time on four cores, opening book disabled;
+99|the opening is 8 random plies; each is played twice with colours reversed;
+100|the unit of observation is a pair of games: the advantage of the opening cancels within a pair, and its two games are dependent;
+101|the number of games is fixed in advance; there is no stopping based on the running score.
+102|The score fraction ¤ is converted to Elo:
+103|Unless stated otherwise, numbers are given with a 95% interval. The standard error is derived in A.7.
+104|4.3. How many games are enough
+105|A match of ¤ games has a standard error of about ¤ Elo. To detect a gain ¤ with probability 80%, about ¤ games are needed: 3920 for 10 Elo, 15,680 for 5 Elo (A.7). This determines the sizes of our matches and their limits: P2, with 2000 games per group, reliably detects about 20 Elo; P3, with 6000, about 8 Elo. We may have missed smaller effects.
+106|4.4. How the P2 versions were built
+107|All weights except the five piece values are divided into 12 groups (Table 8). For each group ¤:
+108|the weights of the group are fixed at zero; | the remaining weights are refitted by (2), on the same games and with the same settings; | the weights are rounded and written into the source code, and the engine is built;
+109|on 3000 positions the engine’s evaluation is compared with formula (1): the mean difference is 1.5–1.9 and the largest 10.9 centipawns, which is rounding.
+110|The full version was refitted in the same way. Simply zeroing the weights would be wrong. Piece-square tables, for example, store part of the piece values (Section 7.1), and without refitting we would measure not the usefulness of the table but a broken evaluation. How much the error grows without a group can also be estimated without refitting, by formula (A.24) (A.13); for ten of the twelve groups it matched the actual growth to within 1.4%, and the worst discrepancy was 8%.
+111|Measure of association. | Loss of accuracy and loss of strength are measured in different units, and there is no reason to expect a straight line between them. We therefore compare ranks rather than magnitudes: Spearman’s rank correlation ¤ equals 1 for identical orderings and is near 0 for unrelated ones (A.14).
+112|4.5. Rules before the experiment
+113|For each study the question, the data, the number of games and the success criterion were committed to Git before the start, together with the author’s predictions. The number of games was not changed along the way, and interim scores did not affect decisions. The full protocols and the predictions are in Appendix B. The repository is private and there was no public registration, so for now the reader cannot verify the dates.
+114|Terms. | “Confirmed” means that a criterion written in advance was met. “Not confirmed” does not mean “no effect”. “Exploratory” is anything computed after the result; it is a reason for a new experiment, not a conclusion.
+115|Many tests. | Among twelve tests an accidental “finding” is likely. Within each family of tests we apply Holm’s correction: the probability of even one false finding is at most 5% (A.8).
+116|The four studies. | Question | Matches | Fresh games for prediction | Sections
+117|Which formula describes mobility? | 12,000 (A) and 2000 (B)
+118|Which feature groups give strength?
+119|Does mobility need different weights in the middlegame and the endgame?
+120|Do textbook rules follow from the games? | replication on A
+121|4.6. Checking the programs themselves
+122|A bug in a program looks like a scientific result. Before the real run, therefore, every analysis program was given invented data with a known answer.
+123|on invented games the 95% interval covered the true value in 90–98% of trials.
+124|with a random ordering of groups, 2.5% of trials passed the threshold 0.587; with no effects present, Holm’s correction gave at least one false finding in 4.7% of cases against the permitted 5%.
+125|an engine with two equal mobility tables gave the same evaluations as version 1.4 in 5980 cases out of 5980.
+126|the true value fell outside the 99.5% interval in 2 cases out of 210 (about 1 was expected).
+127|After P2 the scores of all 12 matches and ¤ were recomputed by a second program, and the numbers agreed. The formulas of Appendix A are checked by a separate program. But all these programs were written by the same agent, so this is not independent verification (Section 9).
+128|5. Can the prediction be trusted?
+129|5.1. On the engine’s own games: yes
+130|If the model promises 0.8, the average result in such positions should be 0.8. A model with this property is called | calibrated | . We check this in three ways; all calculations in this section were made after P1–P4 and are exploratory.
+131|Reliability diagram. | Positions are divided into ten intervals by the promise ¤; in each we compare the mean promise with the mean result.
+132|Reliability diagram, version 1.4 weights, control D. A point on the dashed line means the promise came true; above it, White scored more than promised. The 95% intervals, clustered by game, are no wider than ±0.012 and are hidden by the points. Bottom: the share of positions in each interval.
+133|In the middle and at the very ends the points lie on the dashed line. A systematic deviation is visible near 0.15 and 0.85: the model promises 0.851 and the result is 0.879. A clear advantage is thus converted more often than the model thinks. Controls A and C show the same picture, with a largest gap of 0.033–0.035.
+134|Expected calibration error | [21] is the mean gap over the intervals, weighted by the share of positions ¤:
+135|On A, C and D it equals 0.009, 0.008 and 0.009: on average the model is off by less than one point per hundred games. The number depends on how the intervals are chosen, and random fluctuations inflate it slightly.
+136|Slope. | We fit an intercept ¤ and a slope ¤ in the formula ¤. A correct model has ¤, ¤. If ¤, the model is overconfident.
+137|Calibration slope of the version 1.4 weights. Left of one the model is overconfident, right of one underconfident. 95% intervals, clustered by game for the controls and by “opponent and opening” pair for other engines.
+138|On three independent controls the slope is 1.05–1.06 ± 0.03, and the intercept is indistinguishable from zero. The model is slightly more cautious than it should be.
+139|5.2. Does a one-number correction help?
+140|In neural networks a single number often removes overconfidence [21]. We take the slope 1.059 found on control A and apply it to other games. On C the error changes by −0.00019 ± 0.00025, on D by −0.00019 ± 0.00026. Both changes are in the right direction but indistinguishable from zero. On its own games the model is already calibrated almost as well as one number allows. Nor does the correction change the ordering of positions, so it cannot directly improve play (A.15).
+141|5.3. On other engines’ games: with caution
+142|On 22,385 positions from 1120 games against Fruit 2.1, Glaurung 2.2 and Stockfish 16 the slope is | . With an advantage of 1.5–3 pawns the model promises 0.792 and the result was 0.756. Almost all of the excess confidence comes from Stockfish with artificially limited strength (0.49 ± 0.11); against Fruit and Glaurung the slope is 0.92 ± 0.07. The limited Stockfish sometimes plays worse on purpose, so an advantage means less in such games. This explanation is plausible but was not tested separately.
+143|The direction of the error is reversed here: on its own games the model is slightly cautious, on other games it is overconfident. There is thus no single correct ¤ for all cases; it depends on who is playing.
+144|5.4. Fresh games distinguish close models
+145|The controls are large enough to reveal a small difference between variants.
+146|Change in prediction error on fresh games; a minus sign means more accurate. | Comparison | Change in error | Conclusion
+147|P1: square-root instead of linear mobility, control A
+148|Same on control B (other engines) | not visible
+149|P3: two mobility weights instead of one, control C
+150|The changes are small next to the error itself (0.41), but that does not make them accidental: most of the error is the unavoidable randomness of the game, which no evaluation can remove. Whether such a gain is small for play is the subject of Section 6.
+151|P1 also confirmed the author’s idea about mobility: the value of an additional square decreases on average for the knight, the bishop and the rook. For the queen this is not established (A, Proposition A.17). But it does not follow that the square root is the correct form: the logarithm predicts equally well, and a full table, with its own weight for every number of squares, predicts better. The hypothesis “one number per piece is enough” was not confirmed: the best simple form loses 29% [20%, 38%] of the benefit of the table and the square root 31% [21%, 40%], with 10% permitted.
+152|Where the gain hides. | About two thirds of the gain in P3 came from positions without pawns, which are only 3.6% of all positions. In P1, too, the table beats the square root precisely there: on positions with pawns its advantage is not visible. Many such endings are drawn even with a large advantage. The model does not know this and probably adjusts other weights to compensate. This is exploratory, but it shows how a smaller error may reflect something other than the feature we changed.
+153|The prediction can be trusted on games of the same engine. On games with other engines the model’s confidence should be reduced, and by how much depends on the opponent.
+154|6. Does it translate into strength?
+155|6.1. Small improvements: error and match disagree
+156|In P1 and P3 the variants of the evaluation differed only in mobility, and the remaining weights were refitted.
+157|Small improvements in accuracy, and matches. | Comparison | Error lower by | Match score | Elo | Conclusion on strength
+158|P1: square root vs linear
+159|P1: table vs square root
+160|P3: two weights vs one
+161|* Interval corrected for two tests. In the second row the P1 protocol turned out to be ambiguous: the Holm-corrected p-value is 0.043, but the interval contains zero. We adopted the stricter reading; the result should be regarded as borderline.
+162|In all three rows accuracy improves, while a gain in strength is sometimes visible and sometimes not. Three points do not make a rule. We therefore ran a dedicated experiment.
+163|6.2. P2: removing one feature group at a time
+164|Design. | For each of 12 feature groups we built an engine without it, with the remaining weights refitted (Section 4.4). The loss of accuracy ¤ is the growth of the error on control D. The loss of strength ¤ comes from a match of the full version against the version without the group, 2000 games.
+165|Rule. | The association is confirmed if Spearman’s rank correlation ¤. Under a random ordering this happens in at most 2.5% of cases. Before the experiment we calculated what to expect: with a true association of 0.9 the rule fires in 86–90% of cases, with 0.5 in only 25–27% (A.14). Individual groups are subject to Holm’s correction for 12 tests.
+166|Each point is a feature group. The further right, the more accuracy drops without it; the higher, the more play suffers. Bars are 95% intervals without correction for the number of tests.
+167|Result: ¤, the association is confirmed. | Under a random ordering a ¤ this large or larger occurs in about one case in 10,000.
+168|P2: contribution of twelve feature groups to accuracy and to strength. | Group (number of weights) | Error growth, × 0.00001 | Rank | Score of the full version | Loss, Elo (95%) | Rank | Corrected p
+169|Passed pawns (20)
+170|Piece-square tables (320)
+171|Threats (8)
+172|Mobility (4)
+173|Side to move (2)
+174|King piece-square tables (128)
+175|Bishop pair (1)
+176|King shelter (4)
+177|King attack (2)
+178|Pawn structure (10)
+179|Rooks on open files (4)
+180|Outposts (2)
+181|“Rank” is the order by the column to its left; the last column is the Holm-corrected p-value for strength. Six groups demonstrably add strength: passed pawns, mobility, threats, side to move, and the piece-square tables of the pieces and of the king. For the other six the contribution is not established: a match of 2000 games reliably detects only about 20 Elo and more. All 12 demonstrably improve accuracy.
+182|6.3. Where the association ends
+183|The following numbers were computed after the result.
+184|The association rests on the contrast between large and small. | Among the seven groups with an error loss below 0.001 ¤; among the five large ones it is 0.30. Without any single group ¤ ranges from 0.86 to 0.92.
+185|It is an ordering, not a price. | Per 0.001 of error, mobility, threats and side to move give 30–42 Elo, while passed pawns and piece-square tables give 10–15. The gain cannot be computed from the error.
+186|P3 fits the picture. | Two mobility weights reduced the error by 0.00020. The group with the same loss, outposts, gave +3 [−7, +12] Elo.
+187|6.4. Refitting the same weights
+188|Before P1 there was an experiment of a different kind. All 500 weights of the then current version 1.2 were refitted jointly. The features stayed the same; only the numbers changed. The error on fresh games fell by 0.00215 ± 0.00074. Yet a match of 1000 games showed only +10 [−4, +25] Elo, and the weights were rejected.
+189|Was the improvement in error reproduced? | Yes. We recomputed it on three controls played later (exploratory):
+190|Joint refit of 500 weights vs version 1.2: change in error. In the second column the slope of both models is fitted on the control itself, so both have their best possible confidence. | Control | As is | With fitted slope
+191|Confidence is not the reason. | The search needs the ordering of positions: if the evaluation ¤ is replaced by any increasing function of it, a full search chooses the same moves, while the prediction error changes (A.15, Proposition A.25). This suggested an explanation: the refit merely corrected the confidence. Table 9 refutes it, at least for a one-number correction. When the confidence is equalised, the gain does not disappear. So the ordering of positions changed as well, and on fresh games it became more accurate.
+192|What remains. | On control D the improvement of 0.00178 is larger than the loss from removing any of ten groups, all except passed pawns and piece-square tables. If error translated into strength as in P2 (10–42 Elo per 0.001), the match would have shown 18 to 75 Elo. We measured +10 [−4, +25]. The data do not exclude the lower end of this expectation but exclude most of it. The conditions, however, were different: version 1.2, 30 ms per move, 1000 games. Why refining the weights gives less than adding a feature, we do not know. One possibility is that accuracy improves in positions that do not affect the choice of move. This could be tested in a separate experiment comparing the ordering of moves within one position.
+193|Prediction error correctly shows which features are major and which are minor for play. It cannot be used to choose between close variants or between two fits of the same weights: that requires a match.
+194|7. Can the chess meaning be trusted?
+195|7.1. A single weight may mean nothing
+196|In version 1.4 “a pawn is worth 73”. But every pawn stands on some square and also receives a number from the piece-square table. If we add 50 to the value of the pawn and subtract 50 from every square of its table, the evaluation does not change. We call such a change of weights invisible.
+197|Theorem | (A, Theorem A.20). The invisible changes of the 510 weights form a space of dimension 25. Hence games, however many there are, distinguish at most 485 directions.
+198|The twenty-five directions are listed explicitly: 16 empty squares (a pawn never stands on the 1st or 8th rank), 5 shifts “piece value and its table”, 2 shifts of the king tables, and 2 relations involving passed pawns. Check on the engine: the pawn value was changed from 73 to 123 and the knight value from 307 to 7, with the tables shifted to compensate. The evaluation did not change in any of 92,586 positions.
+199|Along invisible directions the weight is chosen not by the games but by the penalty in (2), that is, by our settings. And the data determine even the visible directions to different degrees. At ¤ the games outweigh the penalty in only 272 of the 485 directions, at ¤ in 424.
+200|What can be read: | the value of a piece together with its square, the difference of two squares of one table, the weights of mobility, threats, the bishop pair. | What cannot: | the value of a piece apart from its table, or one square by itself.
+201|7.2. What is a knight worth? It depends on the model
+202|Tomašev et al. [8] estimated piece values from AlphaZero self-play games. Their model knows only the differences ¤ in the number of pieces and the side to move: ¤, and the weights minimise the squared error. We repeated this calculation on 693,625 Lemma positions and added a variant with our logarithmic loss (exploratory).
+203|Piece values in pawns. 95% intervals clustered by game; the source gives none for AlphaZero. | Source | Knight | Bishop | Rook | Queen
+204|AlphaZero, pieces only [8, Table 6]
+205|Lemma, pieces only, same method
+206|Lemma, pieces only, logarithmic loss
+207|Version 1.4, piece weight divided by pawn weight
+208|Three conclusions. First, for the knight and the bishop the values from two engines of very different strength almost coincide; the rook is cheaper in Lemma. The positions were selected differently (ours are quiet positions only), so the cause of the difference cannot be named. Second, merely changing the type of loss moves the value of the queen by a whole pawn on the same data: the “pieces only” model is too coarse, and different losses forgive it different things. Third, the last row is not “wrong”. It comes from the same games, but 73 is not the value of a pawn, only a part of it, as shown in 7.1. A number has meaning only together with the model in which it was computed.
+209|7.3. P4: eleven textbook predictions
+210|The author wrote down 8 rules taught to chess players, along with the bounds within which a prediction counts as correct; these yielded 11 predictions. Lemma’s piece-square tables originally came from a teaching set [18], so comparing the version 1.4 weights with a textbook would be unfair. For P4 all 510 weights were refitted from zero. The quantities are chosen so that invisible shifts do not affect them. The intervals account for 11 tests.
+211|P4 predictions. An “average pawn” is the value of a pawn including its table, averaged over the squares where pawns stand in the games. | Prediction (in average pawns) | From Lemma’s games | Outcome
+212|Knight on the rim is worse than in the centre; worse than on other squares
+213|Two minor pieces are worth more than a rook and a pawn
+214|Two bishops together: 6.5 ± 0.5
+215|Bishop-pair bonus of 3 or more
+216|Rook on an open file in the middlegame: no effect (up to 0.1)
+217|King in the centre in the endgame is better than on the edge; better than on the 1st rank | disagreed, fragile
+218|Doubled pawns in the endgame: a minus
+219|Doubled pawns in the middlegame: no effect (up to 0.1)
+220|King on d1–f1 in the middlegame is worse than on g1; worse than on c1
+221|Rook on an open file in the endgame: a plus
+222|Three minor pieces minus a queen: from −1 to 1
+223|2 agreed, 4 disagreed, 5 were unclear. Three points deserve attention.
+224|The number depends on how it is asked for. | In the endgame the king in the centre lost to the edge only because of the 8th rank, where there are few positions: about 700 per square against 16,500 in the centre. Perhaps the king reaches it in games that are already won. Against the first rank the centre is preferable, just as the textbook says. With a stronger penalty (¤) and on control A this outcome becomes unclear.
+225|Two bishops. | The author’s prediction of 6.5 disagreed: the full model gave 8.61. In the “pieces only” model of Table 10 two bishops are worth exactly ¤. This does not overturn the P4 outcome, since the criterion was written for the full model. But perhaps a textbook describes the value of pieces “on average”, when everything else is left out, while the full model describes the value other things being equal.
+226|A weight is not a cause of victory. | It shows what winning goes together with, given the other features of the model.
+227|7.4. P3: the knight and the game phase
+228|If mobility is given different weights in the middlegame and the endgame, the difference is established for the knight: endgame minus middlegame −70 ± 24 (corrected for 4 tests). For the bishop (−14 ± 16), the rook (+13 ± 15) and the queen (−32 ± 42) it is not. Knight mobility thus matters more in the middlegame. But if positions without pawns are excluded, even the sign changes for the queen (exploratory). Once again a number that looks meaningful may reflect something missing from the model.
+229|A single weight cannot be trusted. What can be trusted are combinations that the data determine and that come with a standard error. Even they describe the games of this engine, not chess in general.
+230|8. Answer and discussion
+231|The answer to the question of the paper. | Check | Can be trusted | Cannot be trusted
+232|Prediction | Probabilities on fresh games of the same engine | The same probabilities against other engines without correction
+233|Strength | The division of features into major and minor | A small improvement in error; conversion of error into Elo; an improvement from refitting the same weights
+234|Meaning | Combinations of weights that are visible to the data, with a standard error | Single weights; a number without its model; conclusions about chess in general
+235|All three checks show the same pattern: | a learned evaluation can be trusted in the large and close to its own games; the finer the question and the further from those games, the more a separate check is needed. | This is a summary of three results, not one more result.
+236|Practical procedure | that follows from this for an engine of this type:
+237|Compare variants on fresh games that took no part in fitting.
+238|If the error barely grows without a feature, do not expect a noticeable gain from it.
+239|If the difference is small or only the fit has changed, play a match with the number of games fixed in advance.
+240|Before interpreting a weight, check whether an invisible shift changes it.
+241|State the model along with the number: “a knight is worth 3” and “a knight is worth 4.2” may both be true.
+242|If probabilities are needed for games with other opponents, refit the slope on such games.
+243|Endings without pawns. | In both P1 and P3 a noticeable part of the gain, and in P3 also the odd sign for the queen, came from the same 3–4% of positions. A separate rule for drawn endings is a natural next experiment. It has not been done.
+244|The author’s predictions. | They were written before the experiments and did not always come true. Correct: the square root is stronger than the linear form; accuracy and strength are associated; rooks on open files give the least (although the match does not distinguish them from several other groups). Wrong or not confirmed: the square root is stronger than the table; two mobility weights will win; piece-square tables are among the three most important groups (passed pawns were instead). Of the 8 textbook rules, 2 agreed in full. Misses recorded in advance prevent one from deciding in hindsight that “this was expected”.
+245|9. Limitations
+246|One engine. | Everything was measured on Lemma 1.4 with a linear evaluation. The work proves nothing about neural networks or other engines.
+247|Twelve groups. | We chose them, and they differ in size, from 1 to 320 weights. The groups partly substitute for one another, so their losses cannot be added.
+248|The opponent is Lemma itself. | The P1–P3 matches were played between versions of one engine at 50 ms per move. Other time controls and opponents may give other numbers.
+249|The search is tuned to the full evaluation. | Its pruning margins were chosen together with it. This may give the full version an advantage in P2.
+250|The speed of the P2 versions | differed from the full one by −2.9% to +3.4%. A correction of 1–2 Elo per percent lowers ¤ to no less than 0.87.
+251|The predictions were not entirely blind. | The author had seen some of the numbers before: a rough estimate for P2 and six of the eight numbers for P4. The P3 and P2 protocols were written when the results of earlier studies were known.
+252|The overall question | was chosen after three of the four studies (Section 1).
+253|Much is exploratory. | Calibration (5.1–5.3), the re-examination of the joint refit (6.4) and the piece values (7.2) were computed without a protocol, after the main results. No correction was made for their number.
+254|No independent verification. | The programs, derivations and re-checks were all made by one AI assistant. The author’s own check of the proofs is not yet finished.
+255|10. Conclusion
+256|An engine that learns from its own games learns much that is true about them. Lemma correctly predicts its own fresh games and correctly separates important features from minor ones: the association of accuracy and strength over 12 groups is 0.895 against a pre-specified threshold of 0.587. But a small improvement in prediction does not promise strength, and not only because of the model’s confidence: the gain from refitting the weights persisted after confidence was equalised. On other engines’ games the model is overconfident, and a single weight may mean nothing even if the engine plays well.
+257|Use of AI and origin of the code
+258|The code, the derivations, the experiment programs and the text were prepared by the AI assistant Claude (Anthropic) on the author’s instructions. The author set the questions and goals, proposed the square-root form of mobility, chose the rules and predictions, approved the protocols before launch, and is responsible for the content of the paper. Files of other engines were not included in the project, and the weights were fitted only on Lemma’s games. However, several code fragments essentially coincide with Ethereal and Stockfish: late-move-reduction coefficients, the scheme for finding magic numbers, and the parsing of one command. The model probably reproduced them from memory. They are marked in the code.
+259|References
